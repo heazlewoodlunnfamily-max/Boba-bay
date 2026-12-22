@@ -40,6 +40,7 @@ jobs:
           assert 'window.BobaBay.room24=' in patch, 'Room 24 upgrade missing'
           assert 'B.premium25=' in patch, 'Boba 25 upgrade missing'
           assert 'B.touch26=' in patch, 'Touch 26 upgrade missing'
+          assert 'B.boba27=' in patch, 'Boba 27 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -110,9 +111,9 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Boba 26')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 27')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
-          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Boba Suite 25</title>')
+          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
               (root/name).write_text(html, encoding='utf-8')
           test = """
@@ -283,6 +284,42 @@ jobs:
               if(!E.hits.some(a=>a.id==='bb23-serve'&&a.y<550))throw Error('Bakery customer not at counter');
               document.documentElement.dataset.touch26Test='passed';
 
+              // Boba 27: visible icing on every pastry, automatic customers, and hands-on nursery.
+              if(!B.boba27)throw Error('Boba 27 module missing');
+              B.go('map');
+              if(document.getElementById('location').textContent!=='Lola’s Boba Bay'||document.title!=='Lola’s Boba Bay')throw Error('Lola title missing');
+              B.go('cafe');B.cafe.switchMode('snack');
+              for(const k of ['Cupcake','Donut','Cookie','Cake']){
+                B.play23.chooseSnack(k);B.cafe.tab='Frosting';B.cafe.refresh();
+                const mint=document.querySelector('#tray [aria-label="Matcha"]');
+                if(!mint)throw Error('Icing palette missing');
+                mint.click();if(!B.cafe.snack.iced||B.cafe.snack.icing!=='#b7dca9')throw Error('Icing not applied to '+k);
+                E.hits=[];B.cafe.draw(E.ctx);
+              }
+              B.cafe.switchMode('drink');B.cafe.newDrink();B.cafe.drink.layers=[['Taro','#ac8cdd','#ebdafa']];
+              const previousGuest=B.cafe.guest;
+              B.cafe.serve();B.cafe.update(0);
+              if(!B.cafe.served||B.cafe.remainingDrink()!==1)throw Error('Drinking cycle did not start');
+              B.cafe.serviceAt=E.time-2100;
+              if(Math.abs(B.cafe.remainingDrink()-.5)>.02)throw Error('Drink does not empty progressively');
+              E.hits=[];B.cafe.draw(E.ctx);
+              B.cafe.serviceAt=E.time-5600;B.cafe.update(0);
+              if(B.cafe.guest===previousGuest||B.cafe.served||B.cafe.drink.layers.length)throw Error('Automatic next order failed');
+              B.go('nursery');const N=B.boba27.nursery;
+              E.hits=[];N.draw(E.ctx);
+              const babyHit=E.hits.find(x=>x.id==='nursery27-baby-0');
+              if(!babyHit)throw Error('Nursery baby not touchable');
+              let from={x:babyHit.x+babyHit.w/2,y:babyHit.y+babyHit.h/2},to={x:N.lola.x,y:N.lola.y-140};
+              babyHit.drag.start(from);babyHit.drag.move(to,{moved:true});babyHit.drag.end(to,{moved:true});
+              if(N.held!==0||N.babies[0].place!=='held')throw Error('Direct pickup failed');
+              N.care('feed');if(N.feedAt===null||N.held!==0)throw Error('Holding and bottle feeding failed');
+              N.draw(E.ctx);N.care('rock');if(!N.lola.seated||!N.rocking)throw Error('Rocking chair care failed');
+              N.put('cot',0);N.care('sleep');if(!N.babies[0].sleep||!N.babies[0].covered)throw Error('Putting baby to bed failed');
+              N.care('wake');N.pickup(0);N.put('mat');if(N.babies[0].place!=='mat')throw Error('Play mat placement failed');
+              B.go('map');B.go('nursery');if(N.babies[0].place!=='mat')throw Error('Nursery state not saved');
+              N.draw(E.ctx);
+              document.documentElement.dataset.boba27Test='passed';
+
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
             }catch(e){document.documentElement.dataset.decorTest='failed';document.documentElement.dataset.decorError=String(e);}
@@ -291,7 +328,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Boba 26 - Direct touch furniture and counter-height cafe')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 27 - Nursery, icing and automatic orders')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -332,6 +369,8 @@ jobs:
           assert 'data-room24-test="passed"' in s, 'Room 24 runtime checks did not complete'
           assert 'data-premium25-test="passed"' in s, 'Boba 25 runtime checks did not complete'
           assert 'data-touch26-test="passed"' in s, 'Touch 26 runtime checks did not complete'
+          assert 'data-boba27-test="passed"' in s, 'Boba 27 runtime checks did not complete'
+          print('Real browser: Lola title, frosting on all four pastries, drinking and new orders, nursery pickup, feed, rock, sleep and state retention passed.')
           print('Real browser: direct drag, pinch, twist, remaining-finger movement, undo and customer orders passed.')
           print('Real browser: Boba suite artwork, inventory, resize handles and saved-room isolation passed.')
           print('Real browser: side wall placement and projection, furniture orientation, tabletop attachment and wallpaper passed.')
