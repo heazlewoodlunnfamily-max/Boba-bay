@@ -41,6 +41,7 @@ jobs:
           assert 'B.premium25=' in patch, 'Boba 25 upgrade missing'
           assert 'B.touch26=' in patch, 'Touch 26 upgrade missing'
           assert 'B.boba27=' in patch, 'Boba 27 upgrade missing'
+          assert 'B.potion28=' in patch, 'Potion Shop 28 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -111,7 +112,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 27')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 28')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -320,6 +321,40 @@ jobs:
               N.draw(E.ctx);
               document.documentElement.dataset.boba27Test='passed';
 
+              // Compare rendered pixels, not just stored icing colours, across all four pastry shapes.
+              const icingCv=document.createElement('canvas');icingCv.width=240;icingCv.height=200;
+              const ic=icingCv.getContext('2d');
+              for(const kind of ['Cupcake','Donut','Cookie','Cake']){
+                ic.clearRect(0,0,240,200);pastry(ic,120,160,{kind,baked:false,iced:true,icing:'#b7dca9',toppings:[]});
+                const green=ic.getImageData(0,0,240,200).data;
+                ic.clearRect(0,0,240,200);pastry(ic,120,160,{kind,baked:false,iced:true,icing:'#f2a6c9',toppings:[]});
+                const pink=ic.getImageData(0,0,240,200).data;let changed=0;
+                for(let i=0;i<green.length;i+=4)if(Math.abs(green[i]-pink[i])+Math.abs(green[i+1]-pink[i+1])+Math.abs(green[i+2]-pink[i+2])>30)changed++;
+                if(changed<500)throw Error('Icing is not visibly changing '+kind);
+              }
+              // Potion Shop 28: friend order, touch ingredient, mix, bottle, give, next friend and free play.
+              const PS=B.potion28;if(!PS||B.magic.recipes.length!==12||PS.visitors.length!==12)throw Error('Potion shop inventory missing');
+              B.go('cloud');B.cloud.switch('Potions');
+              PS.shop.orders=true;PS.shop.guest=0;PS.shop.served=false;PS.shop.page=0;PS.empty();PS.select(PS.order().id);
+              E.hits=[];B.cloud.draw(E.ctx);
+              const req=PS.order(),first=req.need[0],jar=E.hits.find(a=>a.id==='p28-jar-'+first);
+              if(!jar||!E.hits.some(a=>a.id==='p28-friend'))throw Error('Potion friend or ingredient is not touchable');
+              const jp={x:jar.x+jar.w/2,y:jar.y+jar.h/2},pot={x:865,y:520};
+              jar.drag.start(jp);jar.drag.move(pot,{moved:true});jar.drag.end(pot,{moved:true});
+              if(!B.magic.lab.mix.includes(first))throw Error('Dragging ingredient into potion failed');
+              for(const k of req.need.slice(1))PS.add(k);
+              PS.stir();if(!B.magic.lab.stirred)throw Error('Potion stir failed');
+              const made=PS.bottle();if(!made||made.id!==req.id||B.magic.lab.mix.length)throw Error('Potion bottling failed');
+              E.hits=[];B.cloud.draw(E.ctx);const out=E.hits.find(a=>a.id==='p28-bottle');
+              if(!out)throw Error('Potion bottle is not touchable');
+              const fromBottle={x:out.x+out.w/2,y:out.y+out.h/2},friend={x:1450,y:600};
+              out.drag.start(fromBottle);out.drag.move(friend,{moved:true});out.drag.end(friend,{moved:true});
+              if(!PS.shop.served||made.gifted!==1)throw Error('Giving potion to friend failed');
+              PS.next();if(PS.shop.guest!==1||PS.shop.served)throw Error('Next potion friend failed');
+              PS.toggle();if(PS.shop.orders)throw Error('Free potion play toggle failed');
+              E.hits=[];B.cloud.draw(E.ctx);if(E.hits.some(a=>a.id==='p28-friend'))throw Error('Friend still appears in free play');
+              document.documentElement.dataset.potion28Test='passed';
+
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
             }catch(e){document.documentElement.dataset.decorTest='failed';document.documentElement.dataset.decorError=String(e);}
@@ -328,7 +363,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 27 - Nursery, icing and automatic orders')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 28 - Potion shop, nursery, icing and automatic orders')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -370,6 +405,8 @@ jobs:
           assert 'data-premium25-test="passed"' in s, 'Boba 25 runtime checks did not complete'
           assert 'data-touch26-test="passed"' in s, 'Touch 26 runtime checks did not complete'
           assert 'data-boba27-test="passed"' in s, 'Boba 27 runtime checks did not complete'
+          assert 'data-potion28-test="passed"' in s, 'Potion Shop 28 runtime checks did not complete'
+          print('Real browser: visible icing pixels, potion ingredients, bottling, friend serving and free play passed.')
           print('Real browser: Lola title, frosting on all four pastries, drinking and new orders, nursery pickup, feed, rock, sleep and state retention passed.')
           print('Real browser: direct drag, pinch, twist, remaining-finger movement, undo and customer orders passed.')
           print('Real browser: Boba suite artwork, inventory, resize handles and saved-room isolation passed.')
