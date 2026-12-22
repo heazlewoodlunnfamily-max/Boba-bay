@@ -37,10 +37,12 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import os
           p = Path('index.html')
           s = p.read_text(encoding='utf-8')
           if 'play-update.js' not in s:
-              s = s.replace('</body></html>', '<script src="./play-update.js?v=20261222-magic2"></script></body></html>')
+              version = os.environ.get('GITHUB_SHA', 'magic3')[:12]
+              s = s.replace('</body></html>', f'<script src="./play-update.js?v={version}"></script></body></html>')
               assert 'play-update.js' in s
               p.write_text(s, encoding='utf-8')
           PY
