@@ -36,6 +36,7 @@ jobs:
           assert 'window.__bbMagicWorkshop' in patch
           assert 'window.BobaBay.decorStudio=' in patch, 'Decor Studio missing'
           assert 'window.BobaBay.play23=' in patch, 'Play 23 upgrade missing'
+          assert 'window.BobaBay.cosy24=' in patch, 'Cosy 24 upgrade missing'
           assert 'window.BobaBay.room24=' in patch, 'Room 24 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
@@ -183,6 +184,32 @@ jobs:
               B.go('cloud');B.cloud.switch('Music');B.cloud.draw(E.ctx);
               if(!document.querySelector('#tray [aria-label="Strawberry Skies"]'))throw Error('Original songs unavailable');
               document.documentElement.dataset.play23Test='passed';
+              // Cosy 24: actual room surfaces, rotation, tabletop attachment, and optional sensory play.
+              if(!B.cosy24)throw Error('Cosy 24 module missing');
+              D.open('bedroom');h.list().length=0;
+              if(!B.cosy24.spatial())throw Error('Dollhouse view did not open');
+              const C=B.cosy24;
+              const wall=C.place('approved_decor_1_01',{x:155,y:330});
+              if(wall.mount!=='left'||wall.layer!==-2||C.project(wall).b>=0)throw Error('Left wall placement failed');
+              if(!C.mountItem(wall,'right')||wall.mount!=='right'||C.project(wall).b<=0)throw Error('Right wall placement failed');
+              const sofa=C.place('catalog_0_1',{x:390,y:790});
+              const originalFace=C.project(sofa).face;
+              if(!C.rotate(sofa)||C.project(sofa).face===originalFace)throw Error('Furniture rotation failed');
+              const table=C.place('catalog_2_2',{x:850,y:810});
+              const z=C.project(table),spot=z.pt(0,-z.h*.76);
+              const cup=C.place('approved_decor_2_03',{x:spot[0],y:spot[1]});
+              if(cup.parentId!==table.id)throw Error('Tabletop attachment failed');
+              const prevX=cup.x;table.x+=75;E.hits=[];h.draw(E.ctx);
+              if(Math.abs(cup.x-prevX)<35)throw Error('Tabletop decoration did not follow furniture');
+              if(!E.hits.some(hit=>hit.id===wall.id))throw Error('Projected wall hit target missing');
+              B.go('quietspace');const calm=E.scene;
+              calm.pointerStart({x:830,y:460});calm.draw(E.ctx);
+              if(calm.mode!=='Ripples'||!calm.marks.length)throw Error('Quiet ripple play failed');
+              calm.mode='Drawing';calm.pointerStart({x:620,y:400});calm.pointerMove({x:710,y:435},{moved:true});calm.pointerEnd();
+              if(calm.strokes.at(-1)?.points.length!==2)throw Error('Quiet drawing failed');
+              calm.draw(E.ctx);
+              document.documentElement.dataset.cosy24Test='passed';
+
               D.open('bedroom');
               const R=B.room24;
               if(!R||!R.perspective())throw Error('Dollhouse view missing');
@@ -258,6 +285,8 @@ jobs:
           s=Path('/tmp/boba-decor.html').read_text()
           assert 'data-decor-test="passed"' in s, 'Game test failed: '+str(re.search(r'data-decor-error="([^"]*)"',s))
           assert 'data-play23-test="passed"' in s, 'Play 23 runtime checks did not complete'
+          assert 'data-cosy24-test="passed"' in s, 'Cosy 24 runtime checks did not complete'
+          print('Real browser: room perspective, wall mounts, furniture orientation, tabletop attachment and quiet play passed.')
           assert 'data-room24-test="passed"' in s, 'Room 24 runtime checks did not complete'
           print('Real browser: side wall placement and projection, furniture orientation, tabletop attachment and wallpaper passed.')
           print('Real browser: bakery bake/decorate/serve, pool inventory, nursery care, map and two-finger resize passed.')
