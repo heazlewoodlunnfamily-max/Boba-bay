@@ -34,6 +34,7 @@ jobs:
           patch = Path('play-update.js').read_text(encoding='utf-8')
           assert 'window.BobaBay.magic={recipes,ingredients,lab' in patch, 'Magic Workshop module missing'
           assert 'window.__bbMagicWorkshop' in patch
+          assert 'window.BobaBay.decorStudio=' in patch, 'Decor Studio missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           patch_hash = hashlib.sha256(patch.encode()).hexdigest()[:12]
@@ -41,7 +42,7 @@ jobs:
           subprocess.run(['node', '--check', '/tmp/boba-check.js'], check=True)
           boot = """
           (function(){
-            const version = 'Magic 19';
+            const version = 'Decor 21';
             const expected = 'BUILD_HASH';
             document.documentElement.dataset.bobaRelease = expected;
             const badge = document.createElement('span');
@@ -49,17 +50,19 @@ jobs:
             badge.textContent = version;
             badge.style.cssText = 'font-size:11px;font-weight:800;color:#8756a2;background:#fff4fa;border:1px solid #d9b5e5;border-radius:10px;padding:5px;white-space:nowrap';
             document.getElementById('grownups').before(badge);
-            if (!window.BobaBay || !window.BobaBay.magic || !window.__bbMagicWorkshop) {
+            if (!window.BobaBay || !window.BobaBay.magic || !window.__bbMagicWorkshop || !window.BobaBay.decorStudio) {
               badge.textContent = 'Update failed';
               document.documentElement.dataset.bobaReady = 'error';
               return;
             }
             document.documentElement.dataset.bobaReady = 'yes';
-            const direct = location.pathname.endsWith('/magic-workshop-19.html') || new URLSearchParams(location.search).get('open') === 'potions';
+            const decor = location.pathname.endsWith('/decor-studio-21.html') || new URLSearchParams(location.search).get('open') === 'decor';
+            const direct = decor || location.pathname.endsWith('/magic-workshop-19.html') || new URLSearchParams(location.search).get('open') === 'potions';
             const map = window.BobaBay.runtime.scenes.get('map');
             const enter = map.enter;
             let first = true;
             function openPotions(){
+              if(decor){window.BobaBay.decorStudio.open('bedroom');return;}
               window.BobaBay.cloud.mode = 'Potions';
               window.BobaBay.go('cloud');
               if(window.BobaBay.cloud.mode !== 'Potions') window.BobaBay.cloud.switch('Potions');
@@ -79,11 +82,42 @@ jobs:
           })();
           """.replace('BUILD_HASH', patch_hash)
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
-          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Magic Workshop 19</title>')
-          for name in ('index.html', 'magic-workshop-19.html'):
+          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Decor Studio 21</title>')
+          for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
               (root/name).write_text(html, encoding='utf-8')
+          test = """
+          <script>
+          (async function(){
+            try {
+              let B = window.BobaBay;
+              let D = B.decorStudio;
+              let h = B.house;
+              await new Promise(resolve=>setTimeout(resolve, 150));
+              D.open('bedroom'); D.selectTheme('boba');
+              const images = await Promise.all(D.pieces.map(k => new Promise(resolve=>{
+                const i = new Image();
+                i.onload=()=>resolve(true);i.onerror=()=>resolve(false);i.src=window.BAY_EMBED[k];
+              })));
+              if(!images.every(Boolean))throw Error('A new decoration image could not decode');
+              h.list().length=0;
+              if(!D.putSet('boba')||h.list().length<7)throw Error('Room set did not place');
+              const count=h.list().length;
+              if(D.putSet('glow')||h.list().length!==count)throw Error('Existing room overwritten');
+              h.undo();if(h.list().length!==0)throw Error('Room set undo failed');
+              D.selectTheme('glow');D.place('decor21_gaming',{x:500,y:710});const o=h.selectedObj;
+              if(!o||o.key!=='decor21_gaming')throw Error('New item placement failed');
+              D.place('decor21_star_vanity',{x:o.x,y:o.y-80});
+              if(h.list().length!==1||h.list()[0].key!=='decor21_star_vanity')throw Error('Furniture swap failed');
+              h.undo();if(h.list()[0]?.key!=='decor21_gaming')throw Error('Swap undo failed');
+              document.documentElement.dataset.decorTest='passed';
+              document.documentElement.dataset.decorAssets=String(images.length);
+            }catch(e){document.documentElement.dataset.decorTest='failed';document.documentElement.dataset.decorError=String(e);}
+          })();
+          </script>
+          """
+          (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text('Magic 19\n'+patch_hash+'\n')
+          (root/'release.txt').write_text('Decor 21\n'+patch_hash+'\n')
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
       - name: Check the bundled game in a real browser
@@ -111,6 +145,15 @@ jobs:
           assert m and 'Magic Potions' in m.group(1), 'The direct potion scene did not open'
           print('Real browser: Magic Workshop initialised and the direct potion scene opened.')
           PY
+          timeout 90 "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --user-data-dir=/tmp/boba-decor-test --virtual-time-budget=10000 --dump-dom http://localhost:8765/_decor_test.html >/tmp/boba-decor.html 2>/tmp/boba-decor.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('/tmp/boba-decor.html').read_text()
+          assert 'data-decor-test="passed"' in s, 'Decor test failed: '+str(re.search(r'data-decor-error="([^"]*)"',s))
+          print('Real browser: all new decor assets decoded; theme placement, no-overwrite, furniture swap and undo passed.')
+          PY
+          rm _site/_decor_test.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '_site'
