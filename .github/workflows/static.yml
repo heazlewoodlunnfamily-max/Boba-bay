@@ -38,6 +38,7 @@ jobs:
           assert 'window.BobaBay.play23=' in patch, 'Play 23 upgrade missing'
           assert 'window.BobaBay.cosy24=' in patch, 'Cosy 24 upgrade missing'
           assert 'window.BobaBay.room24=' in patch, 'Room 24 upgrade missing'
+          assert 'B.premium25=' in patch, 'Boba 25 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -83,11 +84,13 @@ jobs:
             }
             document.documentElement.dataset.bobaReady = 'yes';
             const decor = location.pathname.endsWith('/decor-studio-21.html') || new URLSearchParams(location.search).get('open') === 'decor';
-            const direct = decor || location.pathname.endsWith('/magic-workshop-19.html') || new URLSearchParams(location.search).get('open') === 'potions';
+            const suite = new URLSearchParams(location.search).get('open') === 'suite';
+            const direct = suite || decor || location.pathname.endsWith('/magic-workshop-19.html') || new URLSearchParams(location.search).get('open') === 'potions';
             const map = window.BobaBay.runtime.scenes.get('map');
             const enter = map.enter;
             let first = true;
             function openPotions(){
+              if(suite){window.BobaBay.premium25.openSuite();return;}
               if(decor){window.BobaBay.decorStudio.open('bedroom');return;}
               window.BobaBay.cloud.mode = 'Potions';
               window.BobaBay.go('cloud');
@@ -106,9 +109,9 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Cosy 24')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Boba 25')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
-          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Room Studio 24</title>')
+          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Boba Suite 25</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
               (root/name).write_text(html, encoding='utf-8')
           test = """
@@ -225,6 +228,31 @@ jobs:
               h.draw(E.ctx);
               document.documentElement.dataset.room24Test='passed';
 
+              // Premium studio: the new furnished room is separate and every item is editable.
+              const P=B.premium25;
+              if(!P||!P.newKeys.length)throw Error('Boba 25 assets missing');
+              const originalBedroom=JSON.stringify(h.roomState());
+              P.openSuite();
+              if(h.room!=='suite'||h.list().length<16)throw Error('Boba suite did not initialise');
+              if(!h.list().some(o=>o.key==='premium25_capy_bed'))throw Error('Capybara bed missing');
+              if(!h.list().some(o=>o.surface==='left')||!h.list().some(o=>o.surface==='right'))throw Error('Suite side-wall decor missing');
+              if(!h.list().some(o=>o.parentId))throw Error('Suite tabletop objects missing');
+              if(!document.querySelector('.top #dock')||!document.querySelector('#bb-premium-carousel #tray'))throw Error('New studio layout missing');
+              if(document.querySelectorAll('#tray .bb-premium-item').length<18)throw Error('Suite inventory missing');
+              const newImages=await Promise.all(P.newKeys.map(k=>new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(true);i.onerror=()=>resolve(false);i.src=window.BAY_EMBED[k]})));
+              if(!newImages.every(Boolean))throw Error('A new furniture illustration failed to decode');
+              const sofa=h.list().find(o=>o.key==='catalog_0_2');h.selected=sofa.id;E.hits=[];h.draw(E.ctx);
+              if(E.hits.filter(a=>String(a.id).startsWith('premium25-resize-')).length!==4)throw Error('Direct resize handles missing');
+              const handle=E.hits.find(a=>a.id==='premium25-resize-0'),oldW=sofa.w;
+              const pt={x:handle.x+handle.w/2,y:handle.y+handle.h/2};handle.drag.start(pt);handle.drag.move({x:sofa.x+(pt.x-sofa.x)*1.2,y:sofa.y+(pt.y-sofa.y)*1.2},{moved:true});handle.drag.end();
+              if(sofa.w<=oldW)throw Error('Furniture handle resize failed');
+              const suiteCount=h.list().length;
+              P.openSuite();if(h.list().length!==suiteCount)throw Error('Suite duplicated on return');
+              D.open('bedroom');if(JSON.stringify(h.roomState())!==originalBedroom)throw Error('Existing bedroom was changed');
+              B.go('map');
+              if(document.querySelector('.top #dock')||document.querySelector('#bb-premium-carousel'))throw Error('Studio layout leaked into map');
+              document.documentElement.dataset.premium25Test='passed';
+
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
             }catch(e){document.documentElement.dataset.decorTest='failed';document.documentElement.dataset.decorError=String(e);}
@@ -233,7 +261,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Cosy 24 - Spatial dollhouse and optional quiet play')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Boba 25 - Premium dollhouse and furnished Boba suite')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -272,6 +300,8 @@ jobs:
           assert 'data-cosy24-test="passed"' in s, 'Cosy 24 runtime checks did not complete'
           print('Real browser: optional sensory play passed.')
           assert 'data-room24-test="passed"' in s, 'Room 24 runtime checks did not complete'
+          assert 'data-premium25-test="passed"' in s, 'Boba 25 runtime checks did not complete'
+          print('Real browser: Boba suite artwork, inventory, resize handles and saved-room isolation passed.')
           print('Real browser: side wall placement and projection, furniture orientation, tabletop attachment and wallpaper passed.')
           print('Real browser: bakery bake/decorate/serve, pool inventory, nursery care, map and two-finger resize passed.')
           import json
