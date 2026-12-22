@@ -27,7 +27,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib, re, subprocess
+          import hashlib, re, subprocess, json, base64
           root = Path('_site')
           root.mkdir(exist_ok=True)
           base = Path('index.html').read_text(encoding='utf-8')
@@ -37,12 +37,35 @@ jobs:
           assert 'window.BobaBay.decorStudio=' in patch, 'Decor Studio missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
+          # The new collection is supplied as one file, not 76 separate uploads.
+          pack_path = Path('decor-pack.json')
+          pack = None
+          if pack_path.exists():
+              pack = json.loads(pack_path.read_text(encoding='utf-8'))
+              assert pack['version'] == 1 and len(pack['items']) == 76
+              keys, names = set(), set()
+              for a in pack['items']:
+                  assert re.fullmatch(r'approved_decor_[123]_\d{2}', a['key'])
+                  assert a['key'] not in keys and a['name'] not in names
+                  keys.add(a['key']); names.add(a['name'])
+                  assert a['category'] in {'Decor','Lights','Rugs','Furniture','Storage','Kitchen'}
+                  assert 30 <= a['width'] <= 650 and len(a['size']) == 2
+                  assert all(isinstance(v,int) and 1 <= v <= 800 for v in a['size'])
+                  assert a['url'].startswith('data:image/webp;base64,')
+                  data=base64.b64decode(a['url'].split(',',1)[1], validate=True)
+                  assert data[:4]==b'RIFF' and data[8:12]==b'WEBP'
+              pack_script = 'window.__bobaApprovedDecorPack='+json.dumps(pack,separators=(',',':')).replace('<','\\u003c')+';'
+              assert 'window.BobaBay.decorStudio=' in patch
+              patch = pack_script+'\n'+patch
+              print('Validated all 76 illustrated decorations; retiring the old decor catalogue.')
+          else:
+              print('New decor pack not installed yet; keeping existing decor available.')
           patch_hash = hashlib.sha256(patch.encode()).hexdigest()[:12]
           Path('/tmp/boba-check.js').write_text(patch, encoding='utf-8')
           subprocess.run(['node', '--check', '/tmp/boba-check.js'], check=True)
           boot = """
           (function(){
-            const version = 'Decor 21';
+            const version = 'RELEASE_LABEL';
             const expected = 'BUILD_HASH';
             document.documentElement.dataset.bobaRelease = expected;
             const badge = document.createElement('span');
@@ -80,7 +103,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash)
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Decor 22 · 76' if pack else 'Decor 21')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Decor Studio 21</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -109,6 +132,21 @@ jobs:
               D.place('decor21_star_vanity',{x:o.x,y:o.y-80});
               if(h.list().length!==1||h.list()[0].key!=='decor21_star_vanity')throw Error('Furniture swap failed');
               h.undo();if(h.list()[0]?.key!=='decor21_gaming')throw Error('Swap undo failed');
+              if(window.__bobaApprovedDecorPack){
+                if(D.approvedCount!==76)throw Error('Incomplete illustrated catalogue');
+                D.openApproved();
+                if(document.querySelectorAll('#tray .bb-style-piece').length!==76)throw Error('Not all 76 items reachable');
+                const decoded=await Promise.all(D.approvedItems.map(a=>new Promise(resolve=>{
+                  const im=new Image();im.onload=()=>resolve(im.naturalWidth===a.size[0]&&im.naturalHeight===a.size[1]);im.onerror=()=>resolve(false);im.src=a.url;
+                })));
+                if(!decoded.every(Boolean))throw Error('A new illustrated item failed decoding');
+                h.list().length=0;
+                D.place('approved_decor_1_01',{x:500,y:350});
+                if(h.selectedObj?.key!=='approved_decor_1_01'||h.selectedObj.layer!==-2)throw Error('New wall decor placement failed');
+                h.undo();
+                if(h.list().length!==0)throw Error('New decor undo failed');
+                document.documentElement.dataset.approvedTest='passed';
+              }
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
             }catch(e){document.documentElement.dataset.decorTest='failed';document.documentElement.dataset.decorError=String(e);}
@@ -117,7 +155,8 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text('Decor 21\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Decor 22 - 76 illustrated items' if pack else 'Decor 21 - awaiting new decor pack')+'\n'+patch_hash+'\n')
+          (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
       - name: Check the bundled game in a real browser
@@ -151,7 +190,12 @@ jobs:
           import re
           s=Path('/tmp/boba-decor.html').read_text()
           assert 'data-decor-test="passed"' in s, 'Decor test failed: '+str(re.search(r'data-decor-error="([^"]*)"',s))
-          print('Real browser: all new decor assets decoded; theme placement, no-overwrite, furniture swap and undo passed.')
+          import json
+          pack_status=json.loads(Path('_site/decor-pack-status.json').read_text())
+          if pack_status['installed']:
+              assert 'data-approved-test="passed"' in s, 'The 76-piece catalogue did not pass its browser checks'
+              print('Real browser: all 76 approved decorations decoded and were reachable, with placement and undo.')
+          print('Real browser: decor assets decoded; theme placement, no-overwrite, furniture swap and undo passed.')
           PY
           rm _site/_decor_test.html
       - uses: actions/upload-pages-artifact@v3
