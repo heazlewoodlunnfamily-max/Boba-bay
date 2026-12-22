@@ -36,6 +36,7 @@ jobs:
           assert 'window.__bbMagicWorkshop' in patch
           assert 'window.BobaBay.decorStudio=' in patch, 'Decor Studio missing'
           assert 'window.BobaBay.play23=' in patch, 'Play 23 upgrade missing'
+          assert 'window.BobaBay.room24=' in patch, 'Room 24 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -104,9 +105,9 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Play 23')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Room 24')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
-          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Decor Studio 21</title>')
+          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Room Studio 24</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
               (root/name).write_text(html, encoding='utf-8')
           test = """
@@ -182,6 +183,37 @@ jobs:
               B.go('cloud');B.cloud.switch('Music');B.cloud.draw(E.ctx);
               if(!document.querySelector('#tray [aria-label="Strawberry Skies"]'))throw Error('Original songs unavailable');
               document.documentElement.dataset.play23Test='passed';
+              D.open('bedroom');
+              const R=B.room24;
+              if(!R||!R.perspective())throw Error('Dollhouse view missing');
+              h.list().length=0;
+              const wall=R.makeObject('approved_decor_1_01',{x:130,y:380});
+              if(wall.surface!=='left'||R.geometry(wall).sh>=0)throw Error('Left wall projection failed');
+              h.refresh();document.querySelector('.room24-tools [aria-label="Right wall"]').click();
+              if(wall.surface!=='right'||R.geometry(wall).sh<=0)throw Error('Right wall projection failed');
+              document.querySelector('.room24-tools [aria-label="Back wall"]').click();
+              if(wall.surface!=='back')throw Error('Back wall placement failed');
+              const desk=R.makeObject('catalog_3_1',{x:820,y:790});
+              if(!desk)throw Error('Furniture placement failed');
+              document.querySelector('.room24-tools [aria-label="Turn left"]').click();
+              if(desk.facing!=='left'||!R.geometry(desk).thick||R.geometry(desk).sh>=0)throw Error('Furniture orientation failed');
+              const small=R.makeObject('approved_decor_2_03');
+              const on=document.querySelector('.room24-tools [aria-label="On furniture"]');
+              if(!on)throw Error('Surface placement control missing');
+              on.click();
+              if(small.parentId!==desk.id)throw Error('Tabletop attachment failed');
+              const oldX=small.x;desk.x+=90;R.syncAll();
+              if(Math.abs(small.x-oldX-90)>1)throw Error('Decor did not follow furniture');
+              h.draw(E.ctx);
+              if(!E.hits.find(a=>a.id===wall.id)?.roomQuad)throw Error('Projected hit area missing');
+              D.openApproved();
+              if(document.querySelectorAll('#tray .room24-piece').length!==76)throw Error('Room 24 lost approved items');
+              document.querySelector('#dock [aria-label="Finishes"]').click();
+              document.querySelector('#tray [aria-label="Gingham"]').click();
+              if(h.roomState().wallFinish!=='Gingham')throw Error('Wallpaper selection failed');
+              h.draw(E.ctx);
+              document.documentElement.dataset.room24Test='passed';
+
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
             }catch(e){document.documentElement.dataset.decorTest='failed';document.documentElement.dataset.decorError=String(e);}
@@ -190,7 +222,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Play 23 - Bakery, nursery, music, pinch editing and pool toys')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Room 24 - Perspective furniture, wall and tabletop decorating')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -226,6 +258,8 @@ jobs:
           s=Path('/tmp/boba-decor.html').read_text()
           assert 'data-decor-test="passed"' in s, 'Game test failed: '+str(re.search(r'data-decor-error="([^"]*)"',s))
           assert 'data-play23-test="passed"' in s, 'Play 23 runtime checks did not complete'
+          assert 'data-room24-test="passed"' in s, 'Room 24 runtime checks did not complete'
+          print('Real browser: side wall placement and projection, furniture orientation, tabletop attachment and wallpaper passed.')
           print('Real browser: bakery bake/decorate/serve, pool inventory, nursery care, map and two-finger resize passed.')
           import json
           pack_status=json.loads(Path('_site/decor-pack-status.json').read_text())
