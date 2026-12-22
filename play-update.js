@@ -662,7 +662,7 @@ const themes={
 const roomTheme={bedroom:'boba',lounge:'capy',kitchen:'kitchen',dining:'dining',bathroom:'bath',playroom:'cloud',study:'glow',garden:'tropical'};
 let theme=roomTheme.bedroom;
 const lightKeys=new Set([neonBow,neonGame,neonCapy,neonFlower,'touch_neon_heart','touch_neon_star','touch_neon_moon','touch_neon_boba','touch_neon_rainbow','touch_neon_axo']);
-const wallLike=d=>d&&(/neon|wall picture|wall light|wall art|window|curtain|hanging|mirror|art print|landscape print|wall shelf|fairy lights/i.test(d.name));
+const wallLike=d=>d&&(typeof d.approvedWall==='boolean'?d.approvedWall:/neon|wall picture|wall light|wall art|window|curtain|hanging|mirror|art print|landscape print|wall shelf|fairy lights/i.test(d.name));
 const family=d=>{if(!d||isPet(d)||isPerson(d))return '';let n=d.name.toLowerCase();if(/neon/.test(n))return'neon';if(/wall picture|wall art|landscape print/.test(n))return'picture';if(/bed\b|daybed|loft/.test(n))return'bed';if(/sofa|loveseat/.test(n))return'sofa';if(/chair|beanbag|stool|pouffe/.test(n))return'chair';if(/vanity|desk/.test(n))return'desk';if(/rug/.test(n))return'rug';if(/wardrobe/.test(n))return'wardrobe';if(/shelf|bookcase|cabinet|dresser|drawers|storage/.test(n))return'storage';if(/fridge/.test(n))return'fridge';if(/table|island|dining set/.test(n))return'table';if(/lamp|light|lantern/.test(n))return'lamp';if(/plush|cushion/.test(n))return'plush';return''};
 function place(key,pt=null){
  let d=defs.get(key);if(!d||!ASSET_MANIFEST[key])return;
@@ -700,29 +700,83 @@ function tileDrag(key){
  b.addEventListener('pointercancel',clear);b.addEventListener('lostpointercapture',clear);b.addEventListener('click',v=>{if(skip){skip=false;v.preventDefault();v.stopImmediatePropagation()}},true);return b
 }
 function themeBtn(id){let t=themes[id],b=button(t.name,()=>{theme=id;house.refresh()},{active:theme===id,aria:t.name});b.classList.add('bb-theme');let im=document.createElement('img');im.src=artSrc(t.icon);im.alt='';b.prepend(im);return b}
+
+// Approved illustrated catalogue. Loaded as a validated, self-contained pack by the Pages build.
+const approvedPack=window.__bobaApprovedDecorPack;
+const approvedItems=Array.isArray(approvedPack?.items)&&approvedPack.items.length===76?approvedPack.items:[];
+const approvedByName=new Map();
+let approvedFilter='All';
+if(approvedItems.length){
+ // Keep definitions for saved items, but remove old knick-knacks, rugs and lighting from the shopping tray.
+ for(let old of defs.values()){
+  if(['Decor','Lights','Rugs'].includes(old.cat)||/^(decor21_plush_|decor21_gumballs|decor21_vendor|decor21_aquarium|decor21_recordplayer|decor21_lava|decor21_photo_wall|decor21_rainbow_rug|decor21_neon_)/.test(old.key)||old.key==='teddy'||old.key==='cloud_pillow'||old.key==='bubble_pillow')old.cat='Archive';
+ }
+ for(let a of approvedItems){
+  if(!/^approved_decor_[123]_\d{2}$/.test(a.key)||!Array.isArray(a.size)||!a.url.startsWith('data:image/webp;base64,'))continue;
+  BAY_EMBED[a.key]=a.url;ASSET_MANIFEST[a.key]={file:a.key+'.webp',size:a.size};
+  E.images.delete(a.key);addDef(a.key,a.name,a.category,a.width);
+  let item=defs.get(a.key);item.approvedWall=!!a.wall;item.approved=true;
+  approvedByName.set(a.name,a.key);
+  if(a.category==='Lights')lightKeys.add(a.key);
+ }
+ const named=n=>approvedByName.get(n);
+ const match=(key)=>{
+  const old=defs.get(key);if(!old||old.cat!=='Archive')return key;
+  const n=old.name.toLowerCase();
+  const choices=[
+   [/capy.*neon/,'Capybara neon'],[/boba.*neon|neon.*boba/,'Boba shop neon'],[/bow.*neon|neon.*bow/,'Bow neon'],[/neon.*heart|heart.*neon/,'Heart neon'],
+   [/neon.*moon|moon.*neon/,'Moon and star lamp'],[/neon.*rainbow|rainbow.*neon/,'Rainbow neon lamp'],[/neon.*cloud|cloud.*neon/,'Cloud neon'],[/neon.*flower|neon.*star|neon.*game/,'Smiling star lamp'],[/fairy lights/,'Star fairy lights'],[/neon/,'Boba neon'],
+   [/capy.*plush|capy.*rug|capy.*cushion/,'Capybara cushion ornament'],[/axo.*plush|axolotl.*plush/,'Axolotl plush'],[/teddy|bunny/,'Bunny ornament'],[/cloud.*cushion|cloud.*pillow/,'Cloud cushion'],[/heart.*cushion/,'Cloud star cushion'],[/cushion|pouffe/,'Flower cushion'],
+   [/aquarium|axolotl.*bowl/,'Axolotl aquarium'],[/fish.*bowl/,'Goldfish bowl'],[/rug|carpet|mat/,'Daisy rug'],[/vending|boba.*cart|boba.*display/,'Boba cart'],[/gumball/,'Star keepsake jar'],[/record player/,'Pink record player'],[/lava/,'Pink lava lamp'],
+   [/mushroom/,'Pink mushroom lamp'],[/moon.*lamp/,'Sleepy moon light'],[/lamp|lantern|light/,'Fairy light glass dome'],[/hanging.*plant|vine|macrame/,'Hanging hibiscus planter'],[/flower.*pot|flower.*vase|flowers/,'Hibiscus vase'],[/plant|palm|bonsai|succulent/,'Monstera heart pot'],[/window|curtain|skylight/,'Garden window curtains'],[/mirror/,'Lighted arch mirror'],[/art|picture|photo|print/,'Photo fairy lights'],[/crystal|potion/,'Crystal terrarium'],[/book/,'Flower book stack'],[/rainbow/,'Rainbow star ornament']
+  ];
+  for(let [re,name] of choices)if(re.test(n)&&named(name))return named(name);
+  return named('Heart trinket box')||key;
+ };
+ for(let t of Object.values(themes)){
+  t.items=t.items.map(([k,x,y,w])=>{let replacement=match(k),nd=defs.get(replacement),old=defs.get(k);return[replacement,x,y,replacement===k?w:Math.min(w,nd?.width||w)*1.05]});
+  t.extras=[...new Set(t.extras.map(match))];
+  if(defs.get(t.icon)?.cat==='Archive')t.icon=match(t.icon);
+ }
+ // Additional illustrated objects complement every theme.
+ for(let a of approvedItems)if(a.category==='Lights')pieces.push(a.key);
+}
+const approvedActive=approvedByName.size===76;
+function approvedGroup(a){
+ const n=a.name.toLowerCase();
+ if(a.wall)return'Wall';
+ if(a.category==='Lights')return'Lights';
+ if(a.category==='Rugs'||/cushion|plush|beanbag|pouffe/.test(n))return'Soft';
+ if(/plant|monstera|vase|hibiscus/.test(n))return'Plants';
+ if(['Furniture','Storage','Kitchen'].includes(a.category))return'Furniture';
+ return'Knick-knacks';
+}
+function approvedButton(){const b=button('New decor',()=>{house.category='NewDecor';approvedFilter='All';house.refresh()},{active:house.category==='NewDecor',aria:'New illustrated decor'});const im=document.createElement('img');im.src=artSrc(approvedByName.get('Crystal perfume bottle'));im.alt='';b.prepend(im);return b}
+function approvedFilters(){return ['All','Knick-knacks','Plants','Wall','Lights','Soft','Furniture'].map(n=>{let b=button(n,()=>{approvedFilter=n;house.refresh()},{active:approvedFilter===n,aria:n});b.classList.add('bb-theme');let item=approvedItems.find(a=>n==='All'||approvedGroup(a)===n);if(item){let im=document.createElement('img');im.src=artSrc(item.key);im.alt='';b.prepend(im)}return b})}
+
 const prevRefresh=house.refresh.bind(house);
 house.refresh=function(...args){
- if(this.category!=='Studio'){
+ if(!['Studio','NewDecor'].includes(this.category)){
   prevRefresh(...args);
-  const dock=$('dock'),b=button('Styles',()=>{theme=roomTheme[this.room]||'boba';this.category='Studio';this.refresh()},{icon:'✦',aria:'Decor Studio'});const im=document.createElement('img');im.src=artSrc(neonBow);im.alt='';b.querySelector('.ico')?.remove();b.prepend(im);dock.insertBefore(b,dock.children[1]||null);
+  const dock=$('dock'),b=button('Styles',()=>{theme=roomTheme[this.room]||'boba';this.category='Studio';this.refresh()},{icon:'✦',aria:'Decor Studio'});const im=document.createElement('img');im.src=artSrc(neonBow);im.alt='';b.querySelector('.ico')?.remove();b.prepend(im);dock.insertBefore(b,dock.children[1]||null);if(approvedActive)dock.insertBefore(approvedButton(),dock.children[2]||null);
   // Put the most polished artwork first in the ordinary furniture inventory.
   if(!['Dress','Paint'].includes(this.category)){let tray=$('tray'),children=[...tray.children];let rank=x=>{let name=x.getAttribute('aria-label')||'';let d=[...defs.values()].find(o=>o.name===name);return d?(d.key.startsWith('decor21_')?0:good.includes(d.key)?1:(BAY_EMBED[d.key]||'').startsWith('data:image/svg')?3:2):4};children.sort((a,b)=>rank(a)-rank(b));tray.replaceChildren(...children)}
   return
  }
- const t=themes[theme]||themes[roomTheme[this.room]];let dock=[button('Rooms',()=>go('housemap'),{icon:'⌂'}),button('Styles',()=>this.refresh(),{icon:'✦',active:true,aria:'Decor Studio'}),button('Furniture',()=>{this.category=recommendedRoom[this.room];this.refresh()},{icon:'🛋'}),button('Paint',()=>{this.category='Paint';this.refresh()},{icon:'🎨'}),button('Lights',()=>{this.category='Lights';this.refresh()},{icon:'✧'}),button('Pets',()=>{this.category='Pets';this.refresh()},{icon:'♡'}),button('Dress',()=>{this.category='Dress';this.refresh()},{icon:'👕'})];
- let ids=[...new Set(t.items.map(x=>x[0]).concat(t.extras,pieces.filter(k=>defs.get(k)?.cat==='Lights')))].filter(k=>defs.has(k)&&ASSET_MANIFEST[k]);
+ const t=themes[theme]||themes[roomTheme[this.room]];const newDecor=this.category==='NewDecor'&&approvedActive;let dock=[button('Rooms',()=>go('housemap'),{icon:'⌂'}),button('Styles',()=>{this.category='Studio';this.refresh()},{icon:'✦',active:!newDecor,aria:'Decor Studio'}),button('Furniture',()=>{this.category=recommendedRoom[this.room];this.refresh()},{icon:'🛋'}),button('Paint',()=>{this.category='Paint';this.refresh()},{icon:'🎨'}),button('Lights',()=>{this.category='Lights';this.refresh()},{icon:'✧'}),button('Pets',()=>{this.category='Pets';this.refresh()},{icon:'♡'}),button('Dress',()=>{this.category='Dress';this.refresh()},{icon:'👕'})];
+ if(approvedActive)dock.splice(2,0,approvedButton());let ids=newDecor?approvedItems.filter(a=>approvedFilter==='All'||approvedGroup(a)===approvedFilter).map(a=>a.key):[...new Set(t.items.map(x=>x[0]).concat(t.extras,pieces.filter(k=>defs.get(k)?.cat==='Lights')))].filter(k=>defs.has(k)&&ASSET_MANIFEST[k]&&defs.get(k).cat!=='Archive');
  let tray=ids.map(tileDrag);
- if(this.list().length===0){let b=tile('Try this room',t.icon,()=>putSet(theme));b.classList.add('bb-style-piece','decor-room-set');tray.unshift(b)}
- controls(roomDefs[this.room],dock,tray);$('bb-sub').replaceChildren(...Object.keys(themes).map(themeBtn));
+ if(!newDecor&&this.list().length===0){let b=tile('Try this room',t.icon,()=>putSet(theme));b.classList.add('bb-style-piece','decor-room-set');tray.unshift(b)}
+ controls(newDecor?'New decor · '+roomDefs[this.room]:roomDefs[this.room],dock,tray);$('bb-sub').replaceChildren(...(newDecor?approvedFilters():Object.keys(themes).map(themeBtn)));
  let bar=document.createElement('div');bar.className='bb-tools';const small=(ico,name,fn)=>{let b=button('',fn,{aria:name,type:'tool'});b.textContent=ico;b.title=name;return b};
  bar.append(small('↶','Undo',()=>this.undo()));
  let o=this.selectedObj;if(o){bar.append(small('×','Put away',()=>{this.snapshot();this.list().splice(this.list().indexOf(o),1);this.motion.delete(o.id);this.poses.delete(o.id);this.selected=null;save();this.refresh()}),small('−','Smaller',()=>{this.snapshot();o.w=clamp(o.w*.87,38,650);save()}),small('+','Bigger',()=>{this.snapshot();o.w=clamp(o.w*1.15,38,650);save()}),small('↔','Turn',()=>{this.snapshot();o.flip=!o.flip;save()}))}
  $('overlay').append(bar)
 };
 const enter0=house.enter.bind(house);
-house.enter=function(){theme=roomTheme[this.room]||'boba';this.category='Studio';enter0()};
+house.enter=function(){theme=roomTheme[this.room]||'boba';this.category=approvedActive?'NewDecor':'Studio';approvedFilter='All';enter0()};
 const oldSelect=house.select.bind(house);
-house.select=function(o){if(['decor21_aquarium','decor21_recordplayer','decor21_arcade','decor21_lava','decor21_vendor','decor21_gumballs','decor21_gaming'].includes(o.key)){this.snapshot();o.playing=o.playing===false;save()}oldSelect(o)};
+house.select=function(o){if(defs.get(o.key)?.approved&&defs.get(o.key)?.cat==='Lights'&&!/neon|fairy lights/i.test(defs.get(o.key).name)){this.snapshot();o.unlit=!o.unlit;save()}if(['decor21_aquarium','decor21_recordplayer','decor21_arcade','decor21_lava','decor21_vendor','decor21_gumballs','decor21_gaming'].includes(o.key)){this.snapshot();o.playing=o.playing===false;save()}oldSelect(o)};
 const img0=E.img.bind(E);
 E.img=function(key,x,y,w,h,opts={}){
  if(E.scene!==house)return img0(key,x,y,w,h,opts);
@@ -730,7 +784,7 @@ E.img=function(key,x,y,w,h,opts={}){
  const interactive=['decor21_aquarium','decor21_recordplayer','decor21_arcade','decor21_lava','decor21_vendor','decor21_gumballs','decor21_gaming'];
  if(!o)return img0(key,x,y,w,h,opts);
  if(lightKeys.has(key)&&!o.unlit){let ctx=E.ctx;ctx.save();let hue=/game|boba/.test(key)?'#78dafa':/capy|star/.test(key)?'#ffd477':'#f3a5e9';let gr=ctx.createRadialGradient(x+w/2,y+h/2,0,x+w/2,y+h/2,w*.86);gr.addColorStop(0,hue+'55');gr.addColorStop(1,hue+'00');ctx.fillStyle=gr;ctx.fillRect(x-w*.5,y-h*.6,w*2,h*2.2);ctx.restore()}
- let result=img0(key,x,y,w,h,opts);
+ let result=img0(key,x,y,w,h,defs.get(key)?.approved&&lightKeys.has(key)&&o.unlit?{...opts,alpha:.42}:opts);
  if(!result||!interactive.includes(key)||o.playing===false)return result;
  let ctx=E.ctx,t=E.quiet?0:E.time/1000;ctx.save();ctx.translate(x+w/2,y+h/2);ctx.scale(o.flip?-1:1,1);ctx.translate(-w/2,-h/2);
  let pos=(a,b)=>[w*a,h*b];
@@ -741,6 +795,6 @@ E.img=function(key,x,y,w,h,opts={}){
  else if(key==='decor21_gumballs'||key==='decor21_vendor'){let yy=h*(.51+.05*Math.sin(t*2));sparkle(ctx,w*.55,yy,w*.025,'#fff7cb')}
  ctx.restore();return result
 };
-window.BobaBay.decorStudio={themes,pieces,place,putSet,open:(room='bedroom')=>openRoom(room),selectTheme:id=>{if(themes[id]){theme=id;house.category='Studio';house.refresh()}},current:()=>theme};
+window.BobaBay.decorStudio={themes,pieces,place,putSet,approvedCount:approvedByName.size,approvedItems,openApproved:()=>{if(approvedActive){house.category='NewDecor';approvedFilter='All';house.refresh()}},open:(room='bedroom')=>openRoom(room),selectTheme:id=>{if(themes[id]){theme=id;house.category='Studio';house.refresh()}},current:()=>theme};
 if(E.scene===house)house.refresh();
 })();
