@@ -42,6 +42,7 @@ jobs:
           assert 'B.touch26=' in patch, 'Touch 26 upgrade missing'
           assert 'B.boba27=' in patch, 'Boba 27 upgrade missing'
           assert 'B.potion28=' in patch, 'Potion Shop 28 upgrade missing'
+          assert 'B.wardrobe28=' in patch, 'Wardrobe upgrade missing'
           assert 'B.plush29=' in patch, 'Plush Room 29 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
@@ -355,6 +356,39 @@ jobs:
               PS.toggle();if(PS.shop.orders)throw Error('Free potion play toggle failed');
               E.hits=[];B.cloud.draw(E.ctx);if(E.hits.some(a=>a.id==='p28-friend'))throw Error('Friend still appears in free play');
               document.documentElement.dataset.potion28Test='passed';
+
+              // Dressing room: real inventory, drag-to-wear, shoes/accessories, and persistence.
+              const WD=B.wardrobe28;if(!WD||WD.outfits.length!==80||WD.shoes.length!==12||WD.accessories.length!==16)throw Error('Wardrobe catalogue incomplete');
+              WD.open();if(E.scene.id!=='dressing')throw Error('Dressing room not accessible');
+              E.hits=[];E.scene.draw(E.ctx);
+              const garment=E.hits.find(a=>a.id==='wardrobe28-rack-0');
+              if(!garment)throw Error('Clothes rail not interactive');
+              const g0={x:garment.x+garment.w/2,y:garment.y+garment.h/2},g1={x:875,y:510};
+              garment.drag.start(g0);garment.drag.move(g1,{moved:true});garment.drag.end(g1,{moved:true});
+              if(rigLook('ruby').style!==WD.outfits[0].id)throw Error('Drag-to-wear did not change Lola’s clothes');
+              document.querySelector('#dock [aria-label="Shoes"]').click();
+              document.querySelector('#tray [data-wardrobe28]').click();
+              if(rigLook('ruby').shoe!==WD.shoes[0].id)throw Error('Shoe change failed');
+              document.querySelector('#dock [aria-label="Accessories"]').click();
+              document.querySelector('#tray [data-wardrobe28]').click();
+              if(rigLook('ruby').head!==WD.accessories[0].id)throw Error('Accessory change failed');
+              const wdLook=JSON.stringify(rigLook('ruby'));
+              E.scene.draw(E.ctx);
+              const garmentImages=await Promise.all([...WD.outfits,...WD.shoes,...WD.accessories].map(a=>new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(true);i.onerror=()=>resolve(false);i.src=window.BAY_EMBED[a.id]})));
+              if(!garmentImages.every(Boolean))throw Error('Wardrobe artwork failed to load');
+              B.go('map');WD.open();
+              if(JSON.stringify(rigLook('ruby'))!==wdLook)throw Error('Outfit did not persist');
+              D.open('bedroom');h.list().length=0;
+              const table28=R.makeObject('premium25_daisy_table',{x:820,y:830});
+              const topY=table28.y-objectHeight(table28)*.67*R.geometry(table28).sy;
+              const p28a=R.makeObject('approved_decor_2_03',{x:table28.x-60,y:topY-20});
+              const p28b=R.makeObject('approved_decor_3_09',{x:table28.x+60,y:topY+15});
+              if(p28a.parentId!==table28.id||p28b.parentId!==table28.id)throw Error('Direct placement of multiple items on table failed');
+              const tableBefore=p28a.x;table28.x+=100;R.syncAll();if(Math.abs(p28a.x-tableBefore-100)>2)throw Error('Items do not move with table');
+              R.placeAt(p28a,{x:350,y:910});if(p28a.parentId||p28a.surface!=='floor')throw Error('Item cannot be taken off table');
+              document.querySelector('#dock [aria-label="Table things"]').click();
+              if(document.querySelectorAll('#tray .tile').length<12)throw Error('Table things catalogue incomplete');
+              document.documentElement.dataset.wardrobe28Test='passed';
               // Plush Room 29: a furnished, non-destructive playroom and individually editable toys.
               const PL=B.plush29;if(!PL||PL.keys.length!==16)throw Error('Plush collection missing');
               const bedroomBefore=JSON.stringify(B.saveData.rooms.bedroom);
@@ -426,6 +460,8 @@ jobs:
           assert 'data-touch26-test="passed"' in s, 'Touch 26 runtime checks did not complete'
           assert 'data-boba27-test="passed"' in s, 'Boba 27 runtime checks did not complete'
           assert 'data-potion28-test="passed"' in s, 'Potion Shop 28 runtime checks did not complete'
+          assert 'data-wardrobe28-test="passed"' in s, 'Wardrobe runtime checks did not complete'
+          print('Real browser: 80 outfits, 12 shoes, 16 head accessories, drag to dress, persistence and multiple table objects passed.')
           assert 'data-plush29-test="passed"' in s, 'Plush Room 29 runtime checks did not complete'
           print('Real browser: furnished plush room, 16 decoded plush artworks, touchable placement and saved-room isolation passed.')
           print('Real browser: visible icing pixels, potion ingredients, bottling, friend serving and free play passed.')
