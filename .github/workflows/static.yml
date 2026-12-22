@@ -42,6 +42,7 @@ jobs:
           assert 'B.touch26=' in patch, 'Touch 26 upgrade missing'
           assert 'B.boba27=' in patch, 'Boba 27 upgrade missing'
           assert 'B.potion28=' in patch, 'Potion Shop 28 upgrade missing'
+          assert 'B.plush29=' in patch, 'Plush Room 29 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -112,7 +113,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 28')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 29')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -354,6 +355,25 @@ jobs:
               PS.toggle();if(PS.shop.orders)throw Error('Free potion play toggle failed');
               E.hits=[];B.cloud.draw(E.ctx);if(E.hits.some(a=>a.id==='p28-friend'))throw Error('Friend still appears in free play');
               document.documentElement.dataset.potion28Test='passed';
+              // Plush Room 29: a furnished, non-destructive playroom and individually editable toys.
+              const PL=B.plush29;if(!PL||PL.keys.length!==16)throw Error('Plush collection missing');
+              const bedroomBefore=JSON.stringify(B.saveData.rooms.bedroom);
+              PL.open();
+              if(h.room!=='playroom'||h.list().filter(o=>PL.keys.includes(o.key)).length<8)throw Error('Furnished plush room missing');
+              if(document.querySelectorAll('#tray .bb-plush29').length<16)throw Error('Plush inventory missing');
+              if([...document.querySelectorAll('#tray [aria-label]')].some(b=>/baby bottle|rattle|toy train/i.test(b.getAttribute('aria-label'))))throw Error('Toddler items remain in plush inventory');
+              const plushImages=await Promise.all(PL.keys.map(k=>new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(true);i.onerror=()=>resolve(false);i.src=window.BAY_EMBED[k]})));
+              if(!plushImages.every(Boolean))throw Error('Plush illustration decoding failed');
+              const itemCount=h.list().length,soft=R.makeObject(PL.keys[8],{x:1000,y:890});
+              if(!soft||h.list().length!==itemCount+1)throw Error('Plush item placement failed');
+              E.hits=[];h.draw(E.ctx);
+              const softHit=E.hits.find(a=>a.id===soft.id);
+              if(!softHit)throw Error('Plush toy is not directly touchable');
+              const sz=soft.w;soft.w=sz*1.15;save();
+              PL.open();if(h.list().length!==itemCount+1||!h.list().some(o=>o.id===soft.id&&o.w>sz))throw Error('Plush placement lost on return');
+              if(JSON.stringify(B.saveData.rooms.bedroom)!==bedroomBefore)throw Error('Existing bedroom was changed by playroom');
+              document.documentElement.dataset.plush29Test='passed';
+
 
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
@@ -363,7 +383,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 28 - Potion shop, nursery, icing and automatic orders')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 29 - Plush room, potion shop, nursery and bakery')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -406,6 +426,8 @@ jobs:
           assert 'data-touch26-test="passed"' in s, 'Touch 26 runtime checks did not complete'
           assert 'data-boba27-test="passed"' in s, 'Boba 27 runtime checks did not complete'
           assert 'data-potion28-test="passed"' in s, 'Potion Shop 28 runtime checks did not complete'
+          assert 'data-plush29-test="passed"' in s, 'Plush Room 29 runtime checks did not complete'
+          print('Real browser: furnished plush room, 16 decoded plush artworks, touchable placement and saved-room isolation passed.')
           print('Real browser: visible icing pixels, potion ingredients, bottling, friend serving and free play passed.')
           print('Real browser: Lola title, frosting on all four pastries, drinking and new orders, nursery pickup, feed, rock, sleep and state retention passed.')
           print('Real browser: direct drag, pinch, twist, remaining-finger movement, undo and customer orders passed.')
