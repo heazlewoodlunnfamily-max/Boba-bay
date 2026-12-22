@@ -39,6 +39,7 @@ jobs:
           assert 'window.BobaBay.cosy24=' in patch, 'Cosy 24 upgrade missing'
           assert 'window.BobaBay.room24=' in patch, 'Room 24 upgrade missing'
           assert 'B.premium25=' in patch, 'Boba 25 upgrade missing'
+          assert 'B.touch26=' in patch, 'Touch 26 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -109,7 +110,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Boba 25')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Boba 26')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Boba Suite 25</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -253,6 +254,35 @@ jobs:
               if(document.querySelector('.top #dock')||document.querySelector('#bb-premium-carousel'))throw Error('Studio layout leaked into map');
               document.documentElement.dataset.premium25Test='passed';
 
+              // Direct hand manipulation: one-finger drag, pinch, twist, and continue with the remaining finger.
+              if(!B.touch26)throw Error('Direct touch module missing');
+              D.open('bedroom');h.list().length=0;
+              const chair=R.makeObject('catalog_0_1',{x:800,y:820});
+              E.hits=[];h.draw(E.ctx);
+              const pos=()=>{let q=R.quad(R.geometry(chair));return{x:(q[0].x+q[2].x)/2,y:(q[0].y+q[2].y)/2}};
+              const ev2=(id,x,y)=>{let rect=E.canvas.getBoundingClientRect();return{pointerId:id,pointerType:'touch',button:0,clientX:rect.left+(E.offsetX+x*E.scale)*rect.width/E.canvas.width,clientY:rect.top+(E.offsetY+y*E.scale)*rect.height/E.canvas.height,preventDefault(){}}};
+              let p2=pos(),beforeX=chair.x;
+              E.down(ev2(101,p2.x,p2.y));E.move(ev2(101,p2.x+100,p2.y));E.up(ev2(101,p2.x+100,p2.y));
+              if(Math.abs(chair.x-beforeX-100)>3)throw Error('Direct one-finger drag failed');
+              E.hits=[];h.draw(E.ctx);p2=pos();let bw=chair.w,bf=chair.facing||'front';
+              E.down(ev2(102,p2.x-35,p2.y));E.down(ev2(103,p2.x+35,p2.y));
+              E.move(ev2(103,p2.x+80,p2.y+65));
+              if(!B.touch26.active()||!B.play23.pinchActive()||chair.w<=bw||chair.facing===bf)throw Error('Pinch and twist failed');
+              E.up(ev2(103,p2.x+80,p2.y+65));let continued=chair.x;
+              E.move(ev2(102,p2.x-5,p2.y));E.up(ev2(102,p2.x-5,p2.y));
+              if(B.touch26.active()||Math.abs(chair.x-continued-30)>3)throw Error('Remaining finger did not continue drag');
+              h.undo();if(Math.abs(h.list()[0].w-bw)>1)throw Error('Gesture undo failed');
+              B.go('cafe');
+              if(!document.querySelector('#dock [aria-label="Customer orders"]'))throw Error('Customer orders button missing');
+              B.cafe.freePlay=true;B.cafe.refresh();document.querySelector('#dock [aria-label="Customer orders"]').click();
+              if(B.cafe.freePlay)throw Error('Customer orders toggle did not enable orders');
+              B.cafe.switchMode('drink');E.hits=[];B.cafe.draw(E.ctx);
+              const guest=E.hits.find(a=>a.id==='customer');
+              if(!guest||guest.y>=550||guest.y+guest.h>800)throw Error('Customer is not positioned at the counter');
+              B.cafe.switchMode('snack');E.hits=[];B.cafe.draw(E.ctx);
+              if(!E.hits.some(a=>a.id==='bb23-serve'&&a.y<550))throw Error('Bakery customer not at counter');
+              document.documentElement.dataset.touch26Test='passed';
+
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
             }catch(e){document.documentElement.dataset.decorTest='failed';document.documentElement.dataset.decorError=String(e);}
@@ -261,7 +291,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Boba 25 - Premium dollhouse and furnished Boba suite')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Boba 26 - Direct touch furniture and counter-height cafe')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -301,6 +331,8 @@ jobs:
           print('Real browser: optional sensory play passed.')
           assert 'data-room24-test="passed"' in s, 'Room 24 runtime checks did not complete'
           assert 'data-premium25-test="passed"' in s, 'Boba 25 runtime checks did not complete'
+          assert 'data-touch26-test="passed"' in s, 'Touch 26 runtime checks did not complete'
+          print('Real browser: direct drag, pinch, twist, remaining-finger movement, undo and customer orders passed.')
           print('Real browser: Boba suite artwork, inventory, resize handles and saved-room isolation passed.')
           print('Real browser: side wall placement and projection, furniture orientation, tabletop attachment and wallpaper passed.')
           print('Real browser: bakery bake/decorate/serve, pool inventory, nursery care, map and two-finger resize passed.')
