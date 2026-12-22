@@ -35,6 +35,7 @@ jobs:
           assert 'window.BobaBay.magic={recipes,ingredients,lab' in patch, 'Magic Workshop module missing'
           assert 'window.__bbMagicWorkshop' in patch
           assert 'window.BobaBay.decorStudio=' in patch, 'Decor Studio missing'
+          assert 'window.BobaBay.play23=' in patch, 'Play 23 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -103,7 +104,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Decor 22 · 76' if pack else 'Decor 21')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Play 23')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Decor Studio 21</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -147,6 +148,40 @@ jobs:
                 if(h.list().length!==0)throw Error('New decor undo failed');
                 document.documentElement.dataset.approvedTest='passed';
               }
+              // Exercise the real runtime, not just presence of the new source.
+              const E=B.runtime; E.quiet=true;
+              if(!B.play23)throw Error('Play 23 module missing');
+              B.go('map');
+              if(document.getElementById('tray').children.length || document.getElementById('dock').children.length)throw Error('Home map still has thumbnail strip');
+              if(!document.querySelector('.bb-map-nursery'))throw Error('Nursery entrance missing');
+              B.go('cafe'); B.cafe.switchMode('snack'); B.play23.chooseSnack('Donut');
+              B.cafe.bake();
+              if(!B.cafe.snack.baked||B.cafe.tab!=='Frosting')throw Error('Bakery baking failed');
+              document.querySelector('#tray [aria-label="Strawberry"]').click();
+              B.cafe.draw(E.ctx); B.cafe.serve();
+              if(!B.cafe.served)throw Error('Bakery serving failed');
+              B.go('lagoon');
+              if(!document.querySelector('#dock [aria-label="Pool toys"]')||document.querySelector('#dock [aria-label="Decor"]'))throw Error('Pool-only inventory failed');
+              B.lagoon.add('art_pool_unicorn');
+              if(B.lagoon.selectedObj?.key!=='art_pool_unicorn')throw Error('Pool toy placement failed');
+              B.lagoon.draw(E.ctx);
+              B.go('nursery');B.nursery.care('sleep');B.nursery.draw(E.ctx);
+              if(!B.nursery.baby.sleep)throw Error('Nursery nap failed');
+              B.nursery.care('wake');if(B.nursery.baby.sleep)throw Error('Nursery wake failed');
+              D.open('bedroom');D.place('decor21_gaming',{x:500,y:710});
+              const piece=h.selectedObj,w0=piece.w;
+              E.hits=[];h.draw(E.ctx);
+              const hit=E.hits.find(a=>a.id===piece.id);
+              if(!hit)throw Error('Furniture hit target missing');
+              const r=E.canvas.getBoundingClientRect(), px=hit.x+hit.w/2,py=hit.y+hit.h/2;
+              const ev=(id,x,y)=>({pointerId:id,pointerType:'touch',clientX:r.left+(E.offsetX+x*E.scale)*r.width/E.canvas.width,clientY:r.top+(E.offsetY+y*E.scale)*r.height/E.canvas.height,preventDefault(){}});
+              E.down(ev(71,px,py));E.down(ev(72,px+35,py));E.move(ev(72,px+85,py));
+              if(!B.play23.pinchActive()||piece.w<w0*1.3)throw Error('Two-finger resize failed');
+              E.up(ev(72,px+85,py));E.up(ev(71,px,py));
+              if(B.play23.pinchActive())throw Error('Pinch did not end');
+              B.go('cloud');B.cloud.switch('Music');B.cloud.draw(E.ctx);
+              if(!document.querySelector('#tray [aria-label="Strawberry Skies"]'))throw Error('Original songs unavailable');
+              document.documentElement.dataset.play23Test='passed';
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
             }catch(e){document.documentElement.dataset.decorTest='failed';document.documentElement.dataset.decorError=String(e);}
@@ -155,7 +190,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Decor 22 - 76 illustrated items' if pack else 'Decor 21 - awaiting new decor pack')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Play 23 - Bakery, nursery, music, pinch editing and pool toys')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -189,7 +224,9 @@ jobs:
           from pathlib import Path
           import re
           s=Path('/tmp/boba-decor.html').read_text()
-          assert 'data-decor-test="passed"' in s, 'Decor test failed: '+str(re.search(r'data-decor-error="([^"]*)"',s))
+          assert 'data-decor-test="passed"' in s, 'Game test failed: '+str(re.search(r'data-decor-error="([^"]*)"',s))
+          assert 'data-play23-test="passed"' in s, 'Play 23 runtime checks did not complete'
+          print('Real browser: bakery bake/decorate/serve, pool inventory, nursery care, map and two-finger resize passed.')
           import json
           pack_status=json.loads(Path('_site/decor-pack-status.json').read_text())
           if pack_status['installed']:
