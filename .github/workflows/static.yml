@@ -45,6 +45,7 @@ jobs:
           assert 'B.wardrobe28=' in patch, 'Wardrobe upgrade missing'
           assert 'B.plush29=' in patch, 'Plush Room 29 upgrade missing'
           assert 'B.world30=' in patch, 'World 30 upgrade missing'
+          assert 'B.recovery31=' in patch, 'Recovery module missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -115,7 +116,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 30')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 31')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -451,6 +452,26 @@ jobs:
               WP.setPlay(false);
               if(document.getElementById('app').classList.contains('bb-world30-play'))throw Error('Cannot return to decorating');
               document.documentElement.dataset.world30Test='passed';
+              // Recovery 31: map destinations remain visible in a tablet-sized landscape viewport.
+              const RC=B.recovery31;if(!RC)throw Error('Recovery module missing');
+              B.go('map');
+              const entrance=document.querySelector('.bb-map-nursery'),direct=document.querySelector('[aria-label="Open nursery"]');
+              if(!entrance||!direct||direct.closest('[hidden]'))throw Error('Nursery entrance missing');
+              if(!document.querySelector('[aria-label="Open potion shop"]'))throw Error('Potion store entrance missing');
+              const stageRect=document.getElementById('stage').getBoundingClientRect(),entryRect=entrance.getBoundingClientRect();
+              if(entryRect.top<stageRect.top||entryRect.bottom>stageRect.bottom+1)throw Error('Nursery entrance outside map');
+              direct.click();if(E.scene.id!=='nursery')throw Error('Nursery could not open from map');
+              E.hits=[];B.nursery.draw(E.ctx);
+              if(!E.hits.some(h=>h.id==='nursery27-baby-0'))throw Error('Nursery interaction missing after recovery');
+              B.go('map');document.querySelector('[aria-label="Open potion shop"]').click();
+              if(E.scene.id!=='cloud'||B.cloud.mode!=='Potions')throw Error('Potion store could not open');
+              E.hits=[];B.cloud.draw(E.ctx);
+              const petArt=RC.keys.flatMap(k=>[k,'pet_'+k+'_rest','pet_'+k+'_walk_0','pet_'+k+'_swim_0']);
+              const cleanImages=await Promise.all(petArt.map(k=>new Promise(resolve=>{let im=new Image();im.onload=()=>resolve(im.naturalWidth===400&&im.naturalHeight===300);im.onerror=()=>resolve(false);im.src=window.BAY_EMBED[k]})));
+              if(!cleanImages.every(Boolean))throw Error('A replacement pet sprite failed to decode');
+              if(window.BAY_EMBED.capy===window.BAY_EMBED.capy_baby||window.BAY_EMBED.capy===window.BAY_EMBED.capy_cream)throw Error('Capybara variants not distinct');
+              if(!window.BAY_EMBED.capy.startsWith('data:image/svg+xml'))throw Error('Low-resolution pet atlas still installed');
+              document.documentElement.dataset.recovery31Test='passed';
 
 
               document.documentElement.dataset.decorTest='passed';
@@ -461,7 +482,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 30 - Play-first world, friends, held objects and cupboards')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 31 - Nursery access and consistent animal art')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -508,6 +529,8 @@ jobs:
           print('Real browser: 80 outfits, 12 shoes, 16 head accessories, drag to dress, persistence and multiple table objects passed.')
           assert 'data-plush29-test="passed"' in s, 'Plush Room 29 runtime checks did not complete'
           assert 'data-world30-test="passed"' in s, 'World 30 runtime checks did not complete'
+          assert 'data-recovery31-test="passed"' in s, 'Recovery checks did not complete'
+          print('Real browser: map nursery and potion entrances, nursery care and clean animal sprite decoding passed.')
           print('Real browser: direct play, held props, seating, cupboards and moving friends between rooms passed.')
           print('Real browser: furnished plush room, 16 decoded plush artworks, touchable placement and saved-room isolation passed.')
           print('Real browser: visible icing pixels, potion ingredients, bottling, friend serving and free play passed.')
