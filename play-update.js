@@ -967,7 +967,7 @@ const finishes=['Original','Panelled','Gingham','Little stars','Scallops','Bloss
 const state=()=>R.roomState(), room=()=>rooms[R.room]||rooms.bedroom;
 const perspective=()=>R.room!=='garden'&&state().depthView!==false;
 const name=o=>defs.get(o.key)?.name||'';
-const wallItem=o=>{let d=defs.get(o.key),n=d?.name||'';return !!d?.approvedWall||o.layer===-2||/wall picture|wall art|wall clock|wall charm|wall shelf|fairy lights|hanging|macrame|curtain|window|(?:^|\s)neon$|lighted arch mirror|landscape print|photo wall|neon sign/i.test(n)&&!/table lamp/i.test(n)};
+const wallItem=o=>{let d=defs.get(o.key),n=d?.name||'';if(d?.art33)return !!d.approvedWall||o.layer===-2;return !!d?.approvedWall||o.layer===-2||/wall picture|wall art|wall clock|wall charm|wall shelf|fairy lights|hanging|macrame|curtain|window|(?:^|\s)neon$|lighted arch mirror|landscape print|photo wall|neon sign/i.test(n)&&!/table lamp/i.test(n)};
 const softItem=o=>/cushion|pillow|plush|ornament|beanbag|pouffe/i.test(name(o));
 const rugItem=o=>defs.get(o.key)?.cat==='Rugs'||o.layer===-3;
 const actor=o=>isPerson(o)||isPet(o);
@@ -2007,9 +2007,33 @@ drawRig=function(engine,key,x,y,h,look={},opts={}){
  // Hip and knee joints. Pants and socks are part of the moving limb layers.
  for(let i=0;i<2;i++){let side=i?-1:1;c.save();c.translate(i?169:131,383-shift*.45);c.rotate(p.leg[i]);let long=['overalls','pyjamas','raincoat','tracksuit'].includes(style),covered=long||style==='apron';rigRound(c,-16,-7,32,55,12,long?shade:skin[0]);if(long)rigPath(c,'M-10 7V39',null,base,2.5);c.translate(0,46);c.rotate(p.knee[i]);rigRound(c,-14,-5,28,49,10,long?base:skin[0]);if(!long&&shoe==='sneakers'){rigRound(c,-13,21,26,22,5,'#fff7ed');rigPath(c,'M-10 26H10',null,shade,2.5)}c.translate(0,43);rigShoe(c,shoe==='bare'?'bare':shoe,shoe==='bare'?skin[0]:base,shade);c.restore()}
  // Neck; sleeves and hands pivot around the shoulders, then elbow.
- rigRound(c,134,252,32,42,10,skin[0]);
+ rigRound(c,137,260,26,31,11,skin[0],skin[1],2.5);
  let short=['tee','dress','overalls','swimsuit','apron','pinafore'].includes(style);
- for(let i=0;i<2;i++){let side=i?1:-1;c.save();c.translate(i?201:99,294);c.rotate(p.arm[i]);rigRound(c,-16,-12,32,54,14,short&&style==='swimsuit'?skin[0]:base);if(short&&style!=='swimsuit'){rigRound(c,-15,19,30,25,8,skin[0]);rigPath(c,'M-15 18H15',null,shade,3.4)}c.translate(0,39);c.rotate(p.elbow[i]);rigRound(c,-13,-6,26,39,10,short?skin[0]:base);if(!short)rigRound(c,-14,21,28,10,5,shade);rigOval(c,0,39,14,15,skin[0]);rigPath(c,'M-6 41 Q-4 36 -2 39 M3 43Q6 39 8 42',null,skin[1],1.9);if(i===1&&p.prop){c.save();c.translate(11,40);c.rotate(-p.arm[i]-p.elbow[i]);rigRound(c,-17,-33,34,44,6,'#ffd4e4');rigRound(c,-19,-35,38,8,3,'#f9f3e8');rigPath(c,'M4 -36L13 -53',null,'#cf82b0',6);for(let j=0;j<4;j++)rigOval(c,-9+j*6,2+(j%2)*3,2.6,2.6,'#725067',null);c.restore()}c.restore()}
+ // Smooth linked shoulders, elbows and hands, rather than separate bulky rounded blocks.
+ for(let i=0;i<2;i++){
+  let side=i?1:-1,ax=i?192:108,ay=284;
+  let angle=p.arm[i],elbow=p.elbow[i];
+  if(pose==='idle'){angle=i?-.20:.20;elbow=i?.04:-.04}
+  if(pose==='sit'){angle=i?-.37:.37;elbow=i?.58:-.58}
+  let bx=ax-Math.sin(angle)*38,by=ay+Math.cos(angle)*38;
+  let cx=bx-Math.sin(angle+elbow)*33,cy=by+Math.cos(angle+elbow)*33;
+  c.save();c.lineCap='round';c.lineJoin='round';
+  function strokeArm(points,color,width){c.beginPath();c.moveTo(points[0][0],points[0][1]);if(points.length===3)c.quadraticCurveTo(points[1][0],points[1][1],points[2][0],points[2][1]);else c.lineTo(points[1][0],points[1][1]);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+  strokeArm([[ax,ay],[bx,by],[cx,cy]],rigInk,26);
+  strokeArm([[ax,ay],[bx,by],[cx,cy]],short?skin[0]:base,19);
+  if(short&&style!=='swimsuit'){
+   let mx=ax+(bx-ax)*.55,my=ay+(by-ay)*.55;
+   strokeArm([[ax,ay],[mx,my]],rigInk,27);
+   strokeArm([[ax,ay],[mx,my]],base,20)
+  }else if(!short){
+   let mx=cx+(bx-cx)*.17,my=cy+(by-cy)*.17;
+   strokeArm([[mx,my],[cx,cy]],shade,20)
+  }
+  rigOval(c,cx,cy+3,11.2,12.4,skin[0],rigInk,3);
+  rigPath(c,'M'+(cx-4)+' '+(cy+4)+'q2 -4 4 -1',null,skin[1],1.6);
+  if(i===1&&p.prop){c.translate(cx+9,cy+2);rigRound(c,-15,-31,30,40,7,'#ffd4e4',rigInk,2.8);rigRound(c,-17,-34,34,8,3,'#f9f3e8',rigInk,2.2);rigPath(c,'M4 -35L11 -50',null,'#cf82b0',5);for(let q=0;q<4;q++)rigOval(c,-8+q*5,1+(q%2)*3,2.3,2.3,'#725067',null)}
+  c.restore()
+ }
  // Torso garments with different silhouettes. Garment colours remain across every pose.
  const topFill=grad(c,95,280,205,390,[base,shade]);
  if(style==='hoodie'){rigPath(c,'M99 280 Q109 263 133 269 L150 288 L167 269 Q191 263 201 280 L207 366 Q150 397 93 366Z',topFill);rigPath(c,'M107 278Q128 298 150 286Q172 298 193 278',null,rigInk,3);rigPath(c,'M138 289V314M162 289V314',null,'#fff0ed',3);rigPath(c,'M112 350Q150 341 188 350L181 366H119Z',shade,rigInk,2.5);rigAxolotl(c,150,326);rigRound(c,98,364,104,15,5,shade);rigRound(c,107,378,86,21,6,'#fff0df');rigPath(c,'M150 379V396',null,rigInk,2.6)}
@@ -2118,7 +2142,7 @@ if(!Array.isArray(model.pocket))model.pocket=[];
 let play=model.play!==false,drawer=null,openCabinet=null,down=null,dragMoved=false,carryPoint=null;
 const actor=o=>!!o&&(isPerson(o)||isPet(o)),name=o=>defs.get(o?.key)?.name||'';
 const cabinet=o=>o&&!actor(o)&&/wardrobe|cupboard|dresser|drawers|cabinet|pantry|toy box|fridge|storage box|storage unit|sideboard/i.test(name(o));
-const seat=o=>o&&!actor(o)&&/sofa|loveseat|armchair|chair|pouffe|stool|beanbag|bed|daybed|couch|nest/i.test(name(o));
+const seat=o=>o&&!actor(o)&&!R.isWall(o)&&defs.get(o.key)?.cat!=='Toys'&&/sofa|loveseat|armchair|chair|pouffe|stool|beanbag|bed|daybed|couch|nest|bench/i.test(name(o));
 const prop=o=>!!o&&!actor(o)&&!R.isWall(o)&&!R.isFurniture(o)&&defs.get(o.key)?.cat!=='Rugs'&&o.w<=255;
 const food=o=>/boba|drink|bottle|cupcake|cake|cookie|macaron|donut|doughnut|fruit|snack|milk|pearls|tea|juice/i.test(name(o))&&!/lamp|cart|display|machine|neon|ornament|cushion|pillow|plush|light|sign|picture|wall|figurine/i.test(name(o));
 const current=id=>house.list().find(o=>o.id===id);
@@ -2284,15 +2308,31 @@ function renderStorage(){
  for(let i=items.length;i<Math.max(6,Math.ceil(items.length/3)*3);i++){let slot=document.createElement('div');slot.className='world30-slot';grid.append(slot)}
  storageEl.replaceChildren(panelHeader(name(o)||'Cupboard',closeStorage),grid)
 }
-function sitAt(a,o){
- if(!actor(a)||!seat(o)||!house.list().includes(a))return false;
- house.snapshot();house.motion.delete(a.id);a.x=o.x;a.y=clamp(o.y+9,430,H-20);
- house.poses.set(a.id,/bed|daybed/.test(name(o))&&isPet(a)?'rest':isPerson(a)?'sit':'rest');
- syncHeld();save();return true
+function syncSeats(){
+ for(let a of house.list()){
+  if(!actor(a)||!a.seat33)continue;
+  const o=current(a.seat33.id);
+  if(!seat(o)){delete a.seat33;a.layer=0;house.poses.delete(a.id);continue}
+  const g=R.geometry(o),n=name(o),d=defs.get(o.key);
+  const ratio=d?.seat33??(/hanging chair/i.test(n)?.38:/bed|daybed/i.test(n)?.31:/stool|pouffe|beanbag/i.test(n)?.57:.30);
+  const u=clamp(Number(a.seat33.u)||0,-.34,.34),offset=u*o.w;
+  a.x=o.x+offset*g.sx;
+  let cushion=o.y-g.h*g.sy*ratio+offset*g.sh;
+  a.y=clamp(cushion+(isPerson(a)?objectHeight(a)*.264:6),340,H-12);
+  a.layer=(o.layer||0)+(o.y-a.y)/1000+.045;
+  house.poses.set(a.id,isPerson(a)?'sit':'rest');
+ }
+}
+function sitAt(a,o,p){
+ if(!actor(a)||!seat(o)||!house.list().includes(a)||!house.list().includes(o))return false;
+ house.snapshot();house.motion.delete(a.id);
+ let g=R.geometry(o),u=p?clamp((p.x-o.x)/(g.sx*o.w),-.32,.32):0;
+ a.seat33={id:o.id,u};delete a.heldBy;delete a.hand;
+ syncSeats();syncHeld();save();return true
 }
 function seatAt(p,a){let best=null;for(let o of house.list()){if(o===a||!seat(o))continue;let g=R.geometry(o);if(!g)continue;let dx=Math.abs(p.x-o.x),dy=Math.abs(p.y-(o.y-g.h*g.sy*.36));if(dx<g.w*g.sx*.49+28&&dy<g.h*g.sy*.50+30){let score=dx+dy;if(!best||score<best.score)best={o,score}}}return best?.o}
 const oldDraw=house.draw.bind(house),oldRefresh=house.refresh.bind(house),oldEnter=house.enter.bind(house),oldExit=house.exit.bind(house);
-house.draw=function(c){syncHeld();oldDraw(c)};
+house.draw=function(c){syncSeats();syncHeld();oldDraw(c)};
 house.refresh=function(...args){repairStorage();oldRefresh(...args);syncUI();if(play&&drawer==='friends'&&!drawerEl.hidden)renderDrawer();if(openCabinet&&!current(openCabinet))closeStorage()};
 house.enter=function(){oldEnter();drawer=null;drawerEl.hidden=true;closeStorage();syncUI()};
 house.exit=function(){drawer=null;drawerEl.hidden=true;closeStorage();down=null;dragMoved=false;oldExit()};
@@ -2300,12 +2340,13 @@ const originalGo=E.go.bind(E);E.go=function(id){let v=originalGo(id);if(E.scene!
 const prev={down:E.down.bind(E),move:E.move.bind(E),up:E.up.bind(E),cancel:E.cancel.bind(E)};
 function targetAt(p){let hit=E.pick(p);return hit?current(hit.id):null}
 E.down=function(e){
- if(E.scene===house&&play&&!down){let p=this.coords(e),o=targetAt(p);down={id:e.pointerId,p,o,held:!!o?.heldBy,room:house.room};dragMoved=false}
+ if(E.scene===house&&play&&!down){let p=this.coords(e),o=targetAt(p);down={id:e.pointerId,p,o,held:!!o?.heldBy,seated:!!o?.seat33,room:house.room};dragMoved=false}
  prev.down(e)
 };
 E.move=function(e){
  if(down&&down.id===e.pointerId&&E.scene===house&&play){let p=this.coords(e);if(Math.hypot(p.x-down.p.x,p.y-down.p.y)>8){dragMoved=true}}
  prev.move(e);
+ if(down&&down.id===e.pointerId&&dragMoved&&down.seated&&down.o?.seat33){delete down.o.seat33;down.o.layer=0;down.seated=false;house.poses.delete(down.o.id)}
  // Touch26 records the undo snapshot on the first movement. Clear the hand binding afterwards.
  if(down&&down.id===e.pointerId&&dragMoved&&down.held&&down.o?.heldBy){delete down.o.heldBy;delete down.o.hand;down.held=false;R.placeAt(down.o,{x:down.o.x,y:down.o.y})}
 };
@@ -2318,7 +2359,7 @@ E.up=function(e){
  if(was){
   if(actor(o)){
    let q=quick.querySelector('[aria-label="Friends"]');if(inside(e,q)){take(o);return}
-   let f=seatAt(p,o);if(f)sitAt(o,f)
+   let f=seatAt(p,o);if(f)sitAt(o,f,p);else{delete o.seat33;o.layer=0;house.poses.delete(o.id)}
   }else if(prop(o)){
    if(openCabinet&&inside(e,storageEl)){storeIn(o,openCabinet);return}
    if(p&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H)applyDrop(o,p)
@@ -2332,7 +2373,7 @@ E.up=function(e){
  }
 };
 E.cancel=function(){down=null;dragMoved=false;prev.cancel()};
-B.world30={setPlay,get play(){return play},showDrawer,hold,releaseProp,syncHeld,cabinetOpen,storeIn,takeOut,storageItems,take,put,spawnActor,addThing,sitAt,version:'World 30'};
+B.world30={setPlay,get play(){return play},showDrawer,hold,releaseProp,syncHeld,cabinetOpen,storeIn,takeOut,storageItems,take,put,spawnActor,addThing,sitAt,syncSeats,version:'World 30'};
 if(E.scene===house)house.refresh();else syncUI();
 })();
 
@@ -2449,4 +2490,103 @@ function nav(){quick.hidden=E.scene?.id!=='map'}
 const go0=E.go.bind(E);E.go=function(id){let v=go0(id);nav();this.resize();return v};
 B.recovery31={keys,openNursery:()=>go('nursery'),openPotions,version:'Recovery 31'};
 if(E.scene===map)map.enter();else E.scene?.refresh?.();nav();
+})();
+
+
+/* ART 33 — approved image-sheet import, original character face, natural seated poses.
+   Imported artwork is local to this browser; existing saved room objects remain untouched. */
+(function(){
+'use strict';
+if(window.__bbArt33)return;window.__bbArt33=true;
+const B=window.BobaBay,R=B.room24,app=$('app'),canvas=$('world'),storeKey='boba-approved-art33';
+POSE_TRACKS.sit={period:3.2,loop:true,frames:[poseKey([.37,-.37],[-.58,.58],[.94,-.94],[-.94,.94],0,0,.025,true),poseKey([.37,-.37],[-.58,.58],[.94,-.94],[-.94,.94],-1,0,.015,true)]};
+let approved=[],activeGroup='Furniture',loading=false;
+const groups=['Furniture','Room toys','Lighting','Soft furnishings','Storage','Tables & kitchen','All'];
+const chairRatios={'approved33_f_01_01':.32,'approved33_f_01_02':.31,'approved33_f_01_03':.30,'approved33_f_01_04':.40,'approved33_f_01_05':.29,'approved33_f_02_03':.31,'approved33_f_02_04':.31,'approved33_f_02_05':.23,'approved33_f_02_06':.23,'approved33_f_03_04':.42,'approved33_f_03_07':.38,'approved33_f_03_08':.77,'approved33_f_05_07':.60,'approved33_f_05_08':.63,'approved33_t_01_10':.42};
+function validPack(p){
+ if(!p||p.version!==33||!Array.isArray(p.items)||p.items.length!==90)return false;
+ const ids=new Set();
+ for(let d of p.items){
+  if(!d||!/^approved33_[ft]_0[1-5]_(0[1-9]|10)$/.test(d.key)||ids.has(d.key)||typeof d.name!=='string'||d.name.length>80||!['Furniture','Bedroom','Dining','Kitchen','Storage','Rugs','Lights','Decor','Toys'].includes(d.category)||!Number.isFinite(d.width)||d.width<45||d.width>650||!Array.isArray(d.size)||d.size.length!==2||!d.size.every(v=>Number.isInteger(v)&&v>20&&v<1000)||typeof d.url!=='string'||d.url.length>100000||!/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/=]+$/.test(d.url))return false;
+  ids.add(d.key)
+ }
+ return ids.size===90
+}
+function install(p){
+ if(!validPack(p))return false;
+ approved=p.items.map(d=>({...d}));
+ for(let d of approved){
+  ASSET_MANIFEST[d.key]={file:d.key+'.webp',size:d.size};
+  BAY_EMBED[d.key]=d.url;E.images.delete(d.key);
+  addDef(d.key,d.name,d.category,d.width);let def=defs.get(d.key);
+  def.art33=true;def.approvedWall=!!d.wall;if(chairRatios[d.key])def.seat33=chairRatios[d.key]
+ }
+ return true
+}
+try{const saved=localStorage.getItem(storeKey);if(saved)install(JSON.parse(saved))}catch{}
+function belongs(d,g){
+ if(g==='All')return true;
+ if(g==='Room toys')return d.key.includes('_t_')&&d.category!=='Lights'&&d.category!=='Furniture'&&d.category!=='Storage';
+ if(g==='Lighting')return d.category==='Lights';
+ if(g==='Soft furnishings')return d.category==='Rugs'||/cushion|plush|beanbag|pouffe/.test(d.name.toLowerCase());
+ if(g==='Storage')return d.category==='Storage';
+ if(g==='Tables & kitchen')return ['Dining','Kitchen'].includes(d.category)||/desk|vanity/.test(d.name.toLowerCase());
+ return ['Furniture','Bedroom','Storage','Dining','Kitchen','Rugs'].includes(d.category)&&!d.key.includes('_t_')
+}
+const css=document.createElement('style');css.textContent='#bb-art33-file{display:none!important}.bb-art33-entry{border:1px solid #d9b3d8!important;background:#fff7ef!important;border-radius:17px!important;color:#835676!important;min-height:44px;padding:7px 12px;font-size:13px;font-weight:850;white-space:nowrap}.bb-art33-header{display:flex;gap:5px;align-items:center;flex-shrink:0}.bb-art33-header[hidden]{display:none!important}#tray .bb-art33-tile{touch-action:none;min-width:105px;width:105px;height:91px;background:linear-gradient(#fffaf5,#f9e9ec);border:1px solid #e6c5d9;border-radius:17px}#tray .bb-art33-tile img{width:94px;height:67px;object-fit:contain}#tray .bb-art33-tile span{font-size:11px;line-height:1.05;color:#80586f}.bb-art33-ghost{position:fixed;pointer-events:none;width:130px;height:130px;z-index:21000;object-fit:contain;transform:translate(-50%,-60%);filter:drop-shadow(0 4px 6px #78516b66)}.bb-art33-ghost[hidden]{display:none!important}@media(max-width:760px){.bb-art33-entry{min-height:37px;padding:5px 8px;font-size:11px}#tray .bb-art33-tile{min-width:79px;width:79px;height:73px}#tray .bb-art33-tile img{width:71px;height:51px}}';
+document.head.append(css);
+const input=document.createElement('input');input.id='bb-art33-file';input.type='file';input.accept='.json,application/json';document.body.append(input);
+const ghost=document.createElement('img');ghost.className='bb-art33-ghost';ghost.alt='';ghost.hidden=true;document.body.append(ghost);
+async function importPack(file){
+ if(!file||file.size>2500000||loading)return false;
+ loading=true;
+ try{
+  let p=JSON.parse(await file.text());if(!validPack(p))throw Error('Not the 90-piece artwork collection.');
+  // Decode every supplied sprite before changing the catalogue or writing persistent data.
+  let ready=await Promise.all(p.items.map(d=>new Promise(resolve=>{let im=new Image();im.onload=()=>resolve(im.naturalWidth===d.size[0]&&im.naturalHeight===d.size[1]);im.onerror=()=>resolve(false);im.src=d.url})));
+  if(!ready.every(Boolean))throw Error('An artwork could not be opened.');
+  localStorage.setItem(storeKey,JSON.stringify(p));install(p);refreshEntry();
+  if(E.scene===house){B.world30.setPlay(false);house.category='Approved33';house.refresh()}else openRoom('bedroom');
+  notice('90 new furniture pieces and toys are ready.');return true
+ }catch(e){notice(e?.name==='QuotaExceededError'?'This device has run out of local artwork storage.':String(e.message||'The artwork could not be imported.'));return false}
+ finally{loading=false;input.value=''}
+}
+input.onchange=()=>importPack(input.files?.[0]);
+function chooseFile(){input.click()}
+function openArt(){if(!approved.length){chooseFile();return}if(E.scene!==house){openRoom('bedroom')}B.world30.setPlay(false);house.category='Approved33';house.refresh()}
+function entry(n,fn){let b=button(n,fn,{aria:n});b.className='bb-art33-entry';return b}
+const header=app.querySelector('.top'),headerArt=document.createElement('div');headerArt.className='bb-art33-header';header.insertBefore(headerArt,$('quiet'));
+function refreshEntry(){headerArt.hidden=E.scene?.id!=='map';headerArt.replaceChildren(entry(approved.length?'New furniture':'Import furniture',openArt))}
+function item(d){
+ let b=tile(d.name,d.key,()=>R.makeObject(d.key));b.classList.add('bb-art33-tile');b.dataset.key=d.key;
+ let start=null,mode='',skip=false;
+ function clear(){start=null;mode='';ghost.hidden=true}
+ b.addEventListener('pointerdown',e=>{if(e.button!=null&&e.button!==0)return;start={id:e.pointerId,x:e.clientX,y:e.clientY,scroll:$('tray').scrollLeft};mode='';skip=false;try{b.setPointerCapture(e.pointerId)}catch{}});
+ b.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(!mode&&Math.hypot(dx,dy)>9){mode=Math.abs(dx)>Math.abs(dy)*1.7&&Math.abs(dy)<25?'scroll':'drag';skip=true;if(mode==='drag'){ghost.src=d.url;ghost.hidden=false}}if(mode==='scroll')$('tray').scrollLeft=start.scroll-dx;else if(mode==='drag'){e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}});
+ b.addEventListener('pointerup',e=>{if(!start||e.pointerId!==start.id)return;let drag=mode==='drag',rect=canvas.getBoundingClientRect(),p=E.coords(e);clear();if(drag&&E.scene===house&&e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H){R.makeObject(d.key,p);e.preventDefault()}});
+ b.addEventListener('pointercancel',clear);b.addEventListener('lostpointercapture',clear);b.addEventListener('click',e=>{if(skip){skip=false;e.preventDefault();e.stopImmediatePropagation()}},true);
+ return b
+}
+const oldRefresh=house.refresh.bind(house);
+house.refresh=function(...args){
+ let custom=approved.length&&this.category==='Approved33';
+ if(custom)this.category='NewDecor';
+ oldRefresh(...args);
+ if(custom)this.category='Approved33';
+ let dock=$('dock');dock.insertBefore(entry(approved.length?'New furniture':'Import furniture',openArt),dock.children[1]||null);
+ if(custom){
+  $('tray').replaceChildren(...approved.filter(d=>belongs(d,activeGroup)).map(item));
+  $('bb-sub')?.replaceChildren(...groups.map(g=>button(g,()=>{activeGroup=g;this.refresh()},{active:g===activeGroup})),entry('Older items',()=>{this.category='NewDecor';this.refresh()}))
+ }
+ if(approved.length&&this.category==='Plush29'){
+  $('tray').replaceChildren(...approved.filter(d=>belongs(d,'Room toys')).map(item))
+ }
+};
+const oldEnter=house.enter.bind(house);
+house.enter=function(){oldEnter();if(approved.length){this.category='Approved33';activeGroup=this.room==='playroom'?'Room toys':'Furniture';this.refresh()}};
+const tc=B.wardrobe28.tableCatalog;
+B.wardrobe28.tableCatalog=function(){return approved.length?approved.filter(d=>['Toys','Decor','Lights'].includes(d.category)&&!d.wall&&d.width<=245).map(d=>defs.get(d.key)):tc()};
+const go0=E.go.bind(E);E.go=function(id){let r=go0(id);refreshEntry();return r};
+B.art33={validPack,install,importPack,openArt,get count(){return approved.length},get items(){return approved},version:'Art 33'};
+refreshEntry();if(E.scene===house)house.refresh();
 })();
