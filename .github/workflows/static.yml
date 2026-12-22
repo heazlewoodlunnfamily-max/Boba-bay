@@ -44,6 +44,7 @@ jobs:
           assert 'B.potion28=' in patch, 'Potion Shop 28 upgrade missing'
           assert 'B.wardrobe28=' in patch, 'Wardrobe upgrade missing'
           assert 'B.plush29=' in patch, 'Plush Room 29 upgrade missing'
+          assert 'B.world30=' in patch, 'World 30 upgrade missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -114,7 +115,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 29')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 30')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -124,6 +125,8 @@ jobs:
           (async function(){
             try {
               let B = window.BobaBay;
+              if(!B.world30||!B.world30.play)throw Error('Play-first mode missing');
+              B.world30.setPlay(false);
               let D = B.decorStudio;
               let h = B.house;
               await new Promise(resolve=>setTimeout(resolve, 150));
@@ -408,6 +411,47 @@ jobs:
               if(JSON.stringify(B.saveData.rooms.bedroom)!==bedroomBefore)throw Error('Existing bedroom was changed by playroom');
               document.documentElement.dataset.plush29Test='passed';
 
+              // World 30: play-first layout, actual held props, furniture interaction, cupboards and traveling friends.
+              const WP=B.world30;if(!WP)throw Error('World 30 missing');
+              D.open('bedroom');h.list().length=0;WP.setPlay(true);
+              if(!document.getElementById('app').classList.contains('bb-world30-play'))throw Error('Play view not active');
+              if(getComputedStyle(document.getElementById('dock')).display!=='none')throw Error('Editing toolbar visible during play');
+              WP.showDrawer('things');
+              if(document.getElementById('bb-world30-drawer').hidden||document.querySelectorAll('#bb-world30-drawer .tile').length<12)throw Error('Play inventory missing');
+              WP.showDrawer('things');
+              const playLola=WP.spawnActor('ruby',{x:1050,y:850});
+              const playCup=WP.addThing('art_drink_strawberry',{x:420,y:810});
+              if(!playLola||!playCup)throw Error('Play objects missing');
+              E.hits=[];h.draw(E.ctx);
+              const cupHit=E.hits.find(a=>a.id===playCup.id);
+              if(!cupHit)throw Error('Cup not touchable');
+              const cp={x:cupHit.x+cupHit.w/2,y:cupHit.y+cupHit.h/2},lp={x:playLola.x+12,y:playLola.y-objectHeight(playLola)*.4};
+              E.down(ev2(121,cp.x,cp.y));E.move(ev2(121,lp.x,lp.y));E.up(ev2(121,lp.x,lp.y));
+              if(playCup.heldBy!==playLola.id||playCup.surface!=='held')throw Error('Drag prop to character failed');
+              const heldX=playCup.x;playLola.x+=80;WP.syncHeld();
+              if(Math.abs(playCup.x-heldX-80)>2)throw Error('Held prop did not travel with character');
+              const playSeat=R.makeObject('catalog_0_1',{x:700,y:820});
+              if(!WP.sitAt(playLola,playSeat)||h.poses.get(playLola.id)!=='sit')throw Error('Character seating failed');
+              const cabinet30=R.makeObject('catalog_4_0',{x:1350,y:780});
+              const cabinetItem=WP.addThing('approved_decor_2_03',{x:320,y:900});
+              if(!WP.cabinetOpen(cabinet30)||document.getElementById('bb-world30-storage').hidden)throw Error('Cupboard did not open');
+              if(!WP.storeIn(cabinetItem,cabinet30.id)||h.list().some(o=>o.id===cabinetItem.id)||WP.storageItems(cabinet30.id).length!==1)throw Error('Cupboard storage failed');
+              B.go('map');D.open('bedroom');
+              if(WP.storageItems(cabinet30.id).length!==1)throw Error('Stored object not saved');
+              const removed30=WP.takeOut(cabinet30.id,0,{x:310,y:900});
+              if(!removed30||WP.storageItems(cabinet30.id).length||!h.list().includes(removed30))throw Error('Taking object out failed');
+              const savedActor30=h.list().find(o=>o.id===playLola.id);
+              const savedCup30=h.list().find(o=>o.id===playCup.id);
+              if(!savedActor30||!savedCup30||savedCup30.heldBy!==savedActor30.id)throw Error('Held object not saved');
+              const pocketBefore=B.saveData.world30.pocket.length;
+              if(!WP.take(savedActor30)||h.list().some(o=>o.id===savedActor30.id))throw Error('Travel pocket failed');
+              D.open('lounge');const movedActor=WP.put(pocketBefore,{x:950,y:850});
+              if(!movedActor||!h.list().some(o=>o.heldBy===movedActor.id&&o.key===savedCup30.key))throw Error('Character and cup did not move to next room');
+              E.hits=[];h.draw(E.ctx);
+              WP.setPlay(false);
+              if(document.getElementById('app').classList.contains('bb-world30-play'))throw Error('Cannot return to decorating');
+              document.documentElement.dataset.world30Test='passed';
+
 
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
@@ -417,7 +461,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 29 - Plush room, potion shop, nursery and bakery')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 30 - Play-first world, friends, held objects and cupboards')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -463,6 +507,8 @@ jobs:
           assert 'data-wardrobe28-test="passed"' in s, 'Wardrobe runtime checks did not complete'
           print('Real browser: 80 outfits, 12 shoes, 16 head accessories, drag to dress, persistence and multiple table objects passed.')
           assert 'data-plush29-test="passed"' in s, 'Plush Room 29 runtime checks did not complete'
+          assert 'data-world30-test="passed"' in s, 'World 30 runtime checks did not complete'
+          print('Real browser: direct play, held props, seating, cupboards and moving friends between rooms passed.')
           print('Real browser: furnished plush room, 16 decoded plush artworks, touchable placement and saved-room isolation passed.')
           print('Real browser: visible icing pixels, potion ingredients, bottling, friend serving and free play passed.')
           print('Real browser: Lola title, frosting on all four pastries, drinking and new orders, nursery pickup, feed, rock, sleep and state retention passed.')
