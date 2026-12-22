@@ -1,56 +1,119 @@
-# Simple workflow for deploying static content to GitHub Pages
-name: Deploy static content to Pages
+name: Deploy Boba Bay
 
 on:
-  # Runs on pushes targeting the default branch
   push:
     branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-      - name: Enable the latest gameplay update
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Bundle the complete game and verify the update
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import os
-          p = Path('index.html')
-          s = p.read_text(encoding='utf-8')
-          if 'play-update.js' not in s:
-              version = os.environ.get('GITHUB_SHA', 'magic3')[:12]
-              s = s.replace('</body></html>', f'<script src="./play-update.js?v=20261222-magic"></script></body></html>')
-              assert 'play-update.js' in s
-              p.write_text(s, encoding='utf-8')
+          import hashlib, re, subprocess
+          root = Path('_site')
+          root.mkdir(exist_ok=True)
+          base = Path('index.html').read_text(encoding='utf-8')
+          patch = Path('play-update.js').read_text(encoding='utf-8')
+          assert 'window.BobaBay.magic={recipes,ingredients,lab' in patch, 'Magic Workshop module missing'
+          assert 'window.__bbMagicWorkshop' in patch
+          assert base.count('</body></html>') == 1
+          assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
+          patch_hash = hashlib.sha256(patch.encode()).hexdigest()[:12]
+          Path('/tmp/boba-check.js').write_text(patch, encoding='utf-8')
+          subprocess.run(['node', '--check', '/tmp/boba-check.js'], check=True)
+          boot = """
+          (function(){
+            const version = 'Magic 19';
+            const expected = 'BUILD_HASH';
+            document.documentElement.dataset.bobaRelease = expected;
+            const badge = document.createElement('span');
+            badge.id = 'boba-build-version';
+            badge.textContent = version;
+            badge.style.cssText = 'font-size:11px;font-weight:800;color:#8756a2;background:#fff4fa;border:1px solid #d9b5e5;border-radius:10px;padding:5px;white-space:nowrap';
+            document.getElementById('grownups').before(badge);
+            if (!window.BobaBay || !window.BobaBay.magic || !window.__bbMagicWorkshop) {
+              badge.textContent = 'Update failed';
+              document.documentElement.dataset.bobaReady = 'error';
+              return;
+            }
+            document.documentElement.dataset.bobaReady = 'yes';
+            const direct = location.pathname.endsWith('/magic-workshop-19.html') || new URLSearchParams(location.search).get('open') === 'potions';
+            const map = window.BobaBay.runtime.scenes.get('map');
+            const enter = map.enter;
+            let first = true;
+            function openPotions(){
+              window.BobaBay.cloud.mode = 'Potions';
+              window.BobaBay.go('cloud');
+              if(window.BobaBay.cloud.mode !== 'Potions') window.BobaBay.cloud.switch('Potions');
+            }
+            map.enter = function(){
+              enter.call(this);
+              if (first && direct) {
+                first = false;
+                setTimeout(openPotions, 0);
+              }
+              first = false;
+            };
+            if (window.BobaBay.runtime.scene === map && direct) {
+              first = false;
+              openPotions();
+            }
+          })();
+          """.replace('BUILD_HASH', patch_hash)
+          html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
+          html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Boba Bay · Magic Workshop 19</title>')
+          for name in ('index.html', 'magic-workshop-19.html'):
+              (root/name).write_text(html, encoding='utf-8')
+          (root/'.nojekyll').write_text('')
+          (root/'release.txt').write_text('Magic 19\n'+patch_hash+'\n')
+          print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Check the bundled game in a real browser
+        run: |
+          set -eu
+          CHROME="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$CHROME" ]; then
+            echo "Chrome unavailable; JavaScript syntax and bundle checks passed."
+            exit 0
+          fi
+          python3 -m http.server 8765 --directory _site >/tmp/boba-http.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8765/release.txt; then break; fi
+            sleep 1
+          done
+          timeout 90 "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --virtual-time-budget=9000 --dump-dom http://localhost:8765/magic-workshop-19.html >/tmp/boba-browser.html 2>/tmp/boba-browser.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('/tmp/boba-browser.html').read_text()
+          assert 'data-boba-ready="yes"' in s, 'The bundled upgrade did not initialise'
+          m=re.search(r'<[^>]+id="location"[^>]*>([^<]+)',s)
+          assert m and 'Magic Potions' in m.group(1), 'The direct potion scene did not open'
+          print('Real browser: Magic Workshop initialised and the direct potion scene opened.')
+          PY
+      - uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: '.'
+          path: '_site'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
