@@ -509,3 +509,238 @@ const tap0=cloud.tap;cloud.tap=function(p){tap0.call(this,p);if(this.mode==='Pet
 window.BobaBay.magic={recipes,ingredients,lab,chooseRecipe,addIngredient,stir,bottle,undo,empty,recognized,replay,selectedPotion};
 if(E.scene===cloud)cloud.refresh();
 })();
+
+
+/* My Cosy Home — curated Decor Studio. All items are optional and saved locally. */
+(function(){
+'use strict';
+if(window.__bbDecorStudio)return;window.__bbDecorStudio=true;
+const palette={pink:'#f6add3',rose:'#db76b5',lilac:'#cfb4f2',purple:'#9871c6',cream:'#fff1d8',mint:'#a6dcb9',aqua:'#9de1f2',wood:'#dfa773',gold:'#f3c96e',ink:'#85507f',dark:'#613f81'};
+const p=(d,f='none',s=palette.ink,w=3)=>'<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const r=(x,y,w,h,rx,f,s=palette.ink,sw=3)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'"/>';
+const e=(x,y,rx,ry,f,s='none',w=2)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>';
+const c=(x,y,z,f,s='none',w=2)=>e(x,y,z,z,f,s,w);
+const g=(id,stops,x1='0',y1='0',x2='.25',y2='1')=>'<linearGradient id="'+id+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'">'+stops.map((v,i)=>'<stop offset="'+(i/(stops.length-1))+'" stop-color="'+v+'"/>').join('')+'</linearGradient>';
+const defsArt='<defs>'+g('pink',['#fff1fa','#f7b8db','#d781bc'])+g('purple',['#f5e8ff','#d5b8f3','#a481cf'])+g('cream',['#fffef1','#f6e1bf','#d8b191'])+g('gold',['#fff6ca','#f4cd78','#c99848'])+g('wood',['#ffe1b2','#e8b384','#c28d66'])+g('mint',['#eafbed','#a7dcb5','#80b696'])+g('glass',['#f4fbff','#bde9f7','#7cbdde'])+g('screen',['#493a76','#7762b1','#c1a6e6'])+g('water',['#d4faff','#9fe2f5','#61badc'])+g('lava',['#e4d1ff','#b78cf0','#7757b2'])+'<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter></defs>';
+const hrt=(x,y,s,col='#f6a2ce',stroke=palette.ink)=>'<g transform="translate('+x+' '+y+') scale('+s/20+')">'+p('M0 16C-33 -4 -20 -26 0 -11C20 -26 33 -4 0 16Z',col,stroke,2.2)+'</g>';
+const star=(x,y,s,col='#ffe59a')=>{let d='';for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,z=i%2?s*.46:s;d+=(i?'L':'M')+(x+Math.cos(a)*z).toFixed(1)+' '+(y+Math.sin(a)*z).toFixed(1)+' '}return p(d+'Z',col,'#b98a56',1.6)};
+const flower=(x,y,s,col='#f6b4d8')=>Array.from({length:5},(_,i)=>{let a=i*Math.PI*2/5;return e(x+Math.cos(a)*s*.72,y+Math.sin(a)*s*.72,s*.58,s*.64,col,'#b07ba3',1.7)}).join('')+c(x,y,s*.42,'#ffe09a','#cc9b60',1.6);
+const shine=(d,w=3)=>p(d,'none','#fff9ffb8',w);
+const dot=(x,y,col)=>c(x,y,3,col,'#8b6395',.9);
+const led=(d,col,w=4)=>'<g fill="none" stroke-linejoin="round" stroke-linecap="round">'+p(d,'none',col,w*3).replace('/>',' filter="url(#glow)"/>')+p(d,'none',col,w*1.6)+p(d,'none','#fffaff',w*.55)+'</g>';
+const sweet=(x,y,w,h,flavour='#e9b3e9')=>'<g transform="translate('+x+' '+y+') scale('+w/70+' '+h/105+')">'+p('M8 24L14 93Q15 101 24 101H46Q55 101 56 93L62 24Z',flavour,'#976485',2.6)+r(5,18,60,10,5,'#fff6ed','#ac7e9e',2.1)+p('M43 18L51 2L59 5','none','#b78acb',5)+[18,29,40,50,24,36,46].map((x,i)=>c(x,80+i%3*6,4.2,'#76516d')).join('')+e(22,48,3,4,'#60436d')+e(47,48,3,4,'#60436d')+p('M29 58Q35 63 41 58','none','#76516d',2)+e(15,57,5,3,'#f39bc6')+shine('M16 31L19 66',3)+'</g>';
+const book=(x,y,w,h,col)=>r(x,y,w,h,3,col,'#936889',1.5)+r(x+4,y+4,w-8,3,1,'#fff2df','none',0)+star(x+w*.5,y+h*.58,Math.min(6,w*.22),'#fff1c4');
+function make(key,name,cat,width,sw,sh,body,extra=''){
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+sw+'" height="'+sh+'" viewBox="0 0 '+sw+' '+sh+'">'+defsArt+extra+body+'</svg>';
+ BAY_EMBED[key]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);ASSET_MANIFEST[key]={file:key+'.svg',size:[sw,sh]};E.images.delete(key);addDef(key,name,cat,width);
+}
+const pieces=[];
+function item(id,name,cat,w,sw,sh,body,extra=''){let key='decor21_'+id;make(key,name,cat,w,sw,sh,body,extra);pieces.push(key);return key}
+const floor=(x,y,rx)=>e(x,y,rx,8,'#68456b25');
+const foot=(x,y)=>p('M'+x+' '+y+'l4 25h12l3 -25Z','url(#wood)','#ae795b',2);
+const gaming=item('gaming','Boba gaming desk','Furniture',475,460,320,
+ floor(229,309,207)+foot(31,278)+foot(390,278)+r(23,183,416,91,16,'url(#purple)')+r(16,171,429,22,11,'url(#cream)')+shine('M35 180H425',3)+r(32,202,103,59,10,'url(#pink)')+r(324,203,96,59,10,'url(#pink)')+hrt(83,231,11,'#ffe3f5')+hrt(371,231,11,'#ffe3f5')+
+ r(103,13,259,154,16,'url(#pink)')+r(116,27,233,125,11,'url(#screen)','#75518c',2)+r(124,35,217,108,8,'#c6b1ea','none',0)+
+ p('M124 116Q167 72 209 116Q270 68 341 116V142H124Z','#8fc8ad','none',0)+c(294,56,13,'#fff1b4')+star(147,51,8)+star(170,70,5)+sweet(198,58,65,77)+r(215,164,35,10,4,'url(#gold)')+
+ r(31,69,58,96,14,'url(#purple)')+r(40,77,40,79,10,'#513c83','#8e69bf',2)+c(60,105,13,'#b18ce7','#e8caff',2)+c(60,136,12,'#f0a7d9','#fff0fa',2)+led('M48 105A12 12 0 1 1 72 105','#80ddff',2)+
+ r(366,110,55,53,13,'url(#pink)')+e(393,135,17,17,'#9f7ac9','#fff1fb',2)+c(393,135,7,'#e9cff8')+
+ p('M153 177L290 177L307 202H141Z','url(#purple)','#88639d',2)+Array.from({length:24},(_,i)=>r(155+i%12*11,182+Math.floor(i/12)*7,8,5,1,['#ffbfd8','#c6e5ff','#fff1c7'][i%3],'none',0)).join('')+e(320,192,11,15,'url(#pink)','#a971ac',2)
+);
+const arcade=item('arcade','Pastel arcade','Furniture',255,245,380,
+ floor(122,370,107)+p('M30 20Q123 -2 215 20L225 345Q225 363 205 363H34Q14 363 17 344Z','url(#purple)')+
+ r(37,21,172,56,18,'url(#pink)')+star(65,48,14)+sweet(102,26,39,48)+star(178,48,13)+
+ r(38,88,169,138,18,'#b879ce')+r(50,101,145,111,12,'url(#screen)','#74498e',2)+
+ led('M66 176Q88 138 113 165Q142 120 182 164','#91dcff',3)+star(111,127,13)+star(157,149,8)+
+ p('M35 232H210L223 268H21Z','url(#cream)')+r(44,269,151,80,10,'url(#pink)')+hrt(120,311,28,'#f7daf3')+
+ r(74,232,9,24,4,'url(#gold)')+c(78,230,12,'#f4a5c8','#91598f',2)+e(153,247,13,7,'#bba0eb','#9261ba',2)+e(180,247,13,7,'#91d9ec','#739fb7',2)+shine('M29 84V212M208 93V214',4)
+);
+const vendor=item('vendor','Boba vending machine','Kitchen',220,240,365,
+ floor(121,354,100)+r(18,8,205,340,26,'url(#pink)')+r(31,23,179,46,14,'url(#purple)')+sweet(99,23,42,52)+star(60,46,9)+star(178,46,9)+
+ r(31,80,141,179,15,'url(#glass)','#9c6ba8',3)+r(39,88,125,163,10,'#e5c9e9','#b58ac5',1.5)+
+ [0,1,2].map(row=>[0,1,2].map((j)=>sweet(45+j*38,94+row*51,32,49,['#f5aed4','#d2b5ef','#b7e2b8','#ffd6a0'][((row+j)%4)])).join('')+r(41,142+row*51,122,6,3,'#fff1ef','#c79acb',1)).join('')+
+ r(180,93,29,63,8,'#845aa5')+c(194,171,9,'url(#gold)','#aa8656',2)+[0,1,2].map(i=>r(182,193+i*18,25,11,4,['#f8c7e6','#b9dcf3','#e3c9f5'][i])).join('')+
+ r(47,280,142,49,13,'#b781c9')+r(60,291,115,26,8,'#71518d')+sweet(102,286,28,38)+shine('M25 42V324M40 91V236',4)
+);
+const aquarium=item('aquarium','Axolotl aquarium','Decor',310,360,255,
+ floor(180,244,166)+r(17,9,326,218,26,'url(#purple)')+r(29,25,302,180,20,'url(#glass)')+r(39,36,282,160,13,'url(#water)','#8bc8e6',2)+
+ p('M39 169Q92 157 142 171T321 167V196H39Z','#e7dbb6','none',0)+
+ [0,1,2,3,4].map(i=>e(65+i*53,181-i%2*4,15+i%2*5,8,['#d8badf','#e9c6d9','#e9e4c9'][i%3],'#b9a3be',1.2)).join('')+
+ [0,1,2].map(i=>p('M'+(56+i*113)+' 178Q'+(37+i*113)+' 150 '+(54+i*113)+' 123Q'+(74+i*113)+' 153 '+(56+i*113)+' 178Z','#8bc69d','#6caa83',2)).join('')+
+ r(11,5,338,20,8,'url(#pink)')+r(12,205,336,34,9,'url(#cream)')+hrt(180,222,13,'#f3acd2')+shine('M45 54Q42 106 49 143M303 51L303 91',4)
+);
+const bubbleChair=item('bubblechair','Hanging bubble chair','Furniture',265,300,350,
+ floor(150,339,95)+p('M45 330Q-3 39 155 16Q228 8 257 61','none','#d5a06e',14)+shine('M45 329Q2 40 155 16',4)+
+ e(157,174,126,123,'url(#glass)','#b17eaa',5)+e(157,174,111,106,'#f6e5ff9c','#e2bdf1',3)+
+ p('M58 198Q151 262 256 198Q251 276 157 286Q73 276 58 198Z','url(#purple)')+e(157,211,94,30,'url(#pink)','#b579b3',3)+
+ flower(153,183,29,'#fff2df')+p('M63 115Q79 70 128 64','none','#fff9ff',7)+p('M157 18V48','none','#bf8b62',7)
+);
+const player=item('recordplayer','Pink record player','Decor',210,260,170,
+ floor(130,161,117)+p('M23 75L34 17Q36 8 49 8H212Q225 8 228 18L240 75Z','url(#pink)')+r(40,20,179,47,8,'#fbe4f3','#cb92bb',2)+hrt(128,44,13,'#d7a4e9')+
+ r(14,75,232,75,15,'url(#purple)')+e(105,98,68,24,'#654c8b','#4c3c6b',2)+e(105,98,52,17,'#967db8','#c2a8df',1)+e(105,98,19,9,'#f8b3da')+c(105,98,3,'#fff5ec')+
+ p('M204 91L189 112L149 103','none','#d6a56c',6)+r(145,98,14,12,3,'#f8d38d','#ad7a5d',1.5)+r(32,127,55,10,4,'#fff2e8')+dot(209,131,'#80d2c7')+foot(32,143)+foot(211,143)
+);
+const lava=item('lava','Rainbow lava lamp','Lights',100,145,250,
+ floor(72,244,62)+p('M46 35H99L111 185Q72 206 33 185Z','url(#lava)','#9462ba',3.5)+
+ e(65,93,22,38,'#f1a2d8','#bb70b6',1.6)+e(84,150,22,26,'#a4dcf3','#8cb4e4',1.4)+e(74,55,12,10,'#ffe0a7')+shine('M50 48L42 157',4)+
+ p('M44 38L51 11H94L101 38Z','url(#gold)','#b78a52',2.5)+p('M31 190Q73 205 113 190L125 235Q72 249 20 235Z','url(#gold)','#b78a52',3)+star(74,220,12)
+);
+const gumball=item('gumballs','Pearl gumball machine','Decor',130,160,248,
+ floor(79,241,63)+r(29,122,103,103,22,'url(#pink)')+r(16,215,130,23,10,'url(#cream)')+
+ e(80,77,61,65,'url(#glass)','#a87eaf',3)+Array.from({length:18},(_,i)=>c(35+i%5*20+(Math.floor(i/5)%2)*7,52+Math.floor(i/5)*19,11,['#f2a7d0','#d1b6f0','#ffd9a0','#a7e0c2','#a9dbf4'][i%5],'#b080a9',1.3)).join('')+
+ r(44,6,72,15,7,'url(#gold)','#b58b5c',2)+r(24,117,112,19,8,'url(#purple)')+r(54,148,52,44,12,'url(#gold)')+c(80,167,11,'url(#cream)','#ae885a',2)+r(65,197,30,12,5,'#915eaa')+shine('M29 46Q18 68 27 89',4)
+);
+const teepee=item('teepee','Star reading tent','Furniture',340,350,335,
+ floor(176,325,166)+p('M174 12L13 312H337Z','url(#cream)','#b58277',4)+p('M174 15L73 312H277Z','url(#purple)','#a67bb6',3)+p('M175 112L105 312H245Z','#7d6399','#a77eb4',3)+
+ p('M175 113Q140 203 105 312H45Q124 213 175 113Z','url(#pink)')+p('M175 113Q210 203 245 312H304Q225 214 175 113Z','url(#pink)')+
+ p('M169 16L197 2M180 16L154 2','none','#c7966d',8)+p('M45 260L176 33L305 260','none','#c79a60',2)+
+ Array.from({length:9},(_,i)=>{let t=i/8,x=45+t*260,y=260-226*(1-Math.abs(t*2-1));return star(x,y,8,'#ffe5a3')}).join('')+
+ e(176,300,69,15,'url(#pink)','#bc8bb5',2)+flower(151,276,18,'#fff2dd')+hrt(199,281,15,'#d0b2ef')
+);
+const toyShelf=item('toy_shelf','Kawaii toy shop shelf','Storage',295,300,340,
+ floor(150,331,132)+foot(26,298)+foot(255,298)+r(18,10,264,302,20,'url(#purple)')+
+ [0,1,2].map(i=>r(30,25+i*86,240,79,10,'#f9e7ef','#a97cbb',2)+r(25,101+i*86,250,8,4,'url(#cream)','#b78aa8',1.6)).join('')+
+ sweet(49,36,46,62)+sweet(106,36,45,62)+sweet(166,36,46,62)+hrt(235,68,14,'#f6b3da')+
+ book(42,121,27,56,'#bb9ee3')+book(72,117,27,60,'#eda9d1')+book(102,130,27,47,'#a7cfdc')+flower(173,150,26,'#fff1da')+star(231,150,25)+
+ e(77,239,33,29,'#f0c58b','#a97d5b',2)+c(52,216,10,'#ecc091','#ab825d',2)+c(102,216,10,'#ecc091','#ab825d',2)+e(68,236,3,4,'#694c40')+e(88,236,3,4,'#694c40')+e(78,248,11,8,'#c58f65')+e(198,239,40,28,'#f2a9d4','#b675a6',2)+
+ Array.from({length:6},(_,i)=>e(160+i%3*10+(i>2?65:0),218+i%3*18,12,6,'#ed9ac9','#b979a6',1.5)).join('')+e(185,235,3,4,'#60466b')+e(213,235,3,4,'#60466b')+p('M193 245Q200 250 207 245','none','#85527b',2)+
+ r(32,277,110,28,7,'url(#pink)')+r(159,277,110,28,7,'url(#mint)')+hrt(86,290,9,'#ffeff9')+star(215,290,9)
+);
+const vanity=item('star_vanity','Star mirror vanity','Furniture',320,330,330,
+ floor(165,320,140)+foot(25,287)+foot(274,287)+r(16,187,298,108,18,'url(#pink)')+r(11,176,308,24,10,'url(#cream)')+
+ r(27,213,85,65,9,'url(#purple)')+r(218,213,85,65,9,'url(#purple)')+hrt(70,246,13,'#ffe1f5')+hrt(261,246,13,'#ffe1f5')+
+ r(119,214,92,64,12,'#b88ac8')+e(165,271,48,17,'url(#purple)','#b07aaa',2)+foot(140,278)+foot(180,278)+
+ e(165,91,83,80,'url(#gold)','#bd9361',4)+e(165,91,69,67,'url(#glass)','#b3a1c8',2)+shine('M124 107L187 44M141 131L197 75',5)+
+ Array.from({length:12},(_,i)=>{let a=i*6.283/12;return c(165+Math.cos(a)*77,91+Math.sin(a)*73,5.8,'#fff9cc','#e5bd72',1)}).join('')+
+ r(37,145,25,33,5,'#f4accf')+r(42,134,15,15,5,'url(#gold)')+r(270,137,27,40,8,'url(#purple)')+star(283,155,8)
+);
+const cloudBed=item('cloud_bed','Cloud reading bed','Bedroom',390,410,285,
+ floor(204,273,185)+foot(44,236)+foot(349,236)+p('M26 179V83Q27 42 66 47Q82 4 121 25Q157 -6 194 24Q228 0 264 31Q308 9 330 47Q380 36 386 84V180Z','url(#cream)','#b487a8',4)+
+ p('M43 151V84Q46 59 77 63Q91 25 127 46Q158 15 194 45Q228 19 259 48Q300 31 316 65Q363 49 369 89V151Z','url(#purple)','#c39bd3',2)+
+ e(130,119,49,29,'url(#pink)','#b880ad',2)+e(274,119,49,29,'url(#pink)','#b880ad',2)+
+ star(201,116,29)+r(23,147,364,99,26,'url(#purple)')+p('M30 159Q204 138 380 159V220Q203 207 30 220Z','#f8def1','#b888c7',2)+
+ [0,1,2,3,4,5,6].map(i=>p('M'+(45+i*50)+' 160V216','none','#d9b5e9',10)).join('')+r(22,218,366,28,13,'url(#pink)')+flower(204,230,12,'#fff1dd')
+);
+const softRug=item('rainbow_rug','Rainbow cloud rug','Rugs',420,400,130,
+ e(200,69,195,60,'#d9b4ee','#ab86cb',3)+e(200,69,181,48,'#f7e3fa','#f6f0fa',2)+
+ ['#f4a8cd','#f5ca8e','#f8e6ad','#b5dfc0','#a7d8f3','#c7b1ed'].map((co,i)=>p('M'+(82+i*12)+' 87 A'+(118-i*12)+' '+(67-i*7)+' 0 0 1 '+(318-i*12)+' 87','none',co,12)).join('')+
+ [70,330].map(x=>e(x,85,35,15,'#fff8f2','#c6a4d7',1.5)+e(x-14,79,14,13,'#fff8f2')+e(x+9,75,17,16,'#fff8f2')).join('')
+);
+const neonSign=(id,name,d,col,w=180,sw=200,sh=150)=>item(id,name,'Lights',w,sw,sh,led(d,col,7));
+const neonBow=neonSign('neon_bow','Neon pink bow','M99 76C56 24 9 28 13 64C15 103 66 113 100 77C134 113 185 103 187 64C191 28 144 24 100 76ZM100 77L74 136L100 120L126 136L100 77','#fa8ccf',220);
+const neonGame=neonSign('neon_game','Neon game controller','M41 55Q19 61 15 91L12 117Q17 138 35 128L62 105H137L164 128Q182 138 188 117L185 91Q181 61 159 55ZM53 75V102M39 88H67M139 76L140 77M155 91L156 92','#78dafa',240);
+const neonCapy=neonSign('neon_capy','Neon capybara','M39 56Q29 34 47 29Q60 25 66 43Q100 23 137 43Q148 25 161 32Q175 40 163 58Q192 76 179 111Q169 136 110 138Q46 137 27 116Q11 86 39 56ZM62 82L62 84M135 82L135 84M82 100Q100 88 118 100M100 101V112Q90 118 84 111M100 112Q110 118 116 111','#f8cf80',235);
+const neonFlower=neonSign('neon_flower','Neon flower','M100 54C58 -9 22 26 62 66C-7 60 3 114 63 99C39 160 94 168 100 106C106 168 161 160 137 99C197 114 207 60 138 66C178 26 142 -9 100 54ZM100 66A16 16 0 1 0 100 98A16 16 0 1 0 100 66','#f9a1d6',180);
+const plushCapy=item('plush_capy','Capybara plush','Toys',140,190,155,
+ floor(95,146,81)+e(94,101,67,39,'url(#cream)','#ae7d69',3)+e(45,43,14,15,'#d3a16d','#a77860',2)+e(143,43,14,15,'#d3a16d','#a77860',2)+
+ p('M29 76Q29 34 95 34Q160 34 161 76L157 107Q154 134 95 135Q34 134 31 107Z','#eac08f','#a6785a',3)+e(75,89,4,5,'#5f4337')+e(115,89,4,5,'#5f4337')+
+ e(95,111,24,19,'#c4936e','#ab795f',2)+p('M89 101Q95 96 101 101L95 108ZM95 108V116Q89 122 85 117M95 116Q101 122 105 117','#7d5547','#7d5547',1.7)+e(51,102,11,5,'#efab9d')+e(139,102,11,5,'#efab9d')+c(95,27,15,'#efa54c','#ad7641',2)+p('M95 12Q105 -1 118 9Q106 19 95 12Z','#91be76','#6a9c68',1.7)
+);
+const plushAxo=item('plush_axo','Axolotl plush','Toys',145,205,145,
+ floor(102,137,83)+[0,1,2].map(i=>e(35+i*2,49+i*20,22,9,'url(#pink)','#ad659a',2)+e(170-i*2,49+i*20,22,9,'url(#pink)','#ad659a',2)).join('')+
+ e(102,79,65,46,'url(#pink)','#a76c9c',3)+e(59,121,22,12,'#f7bcd9','#a76c9c',2)+e(145,121,22,12,'#f7bcd9','#a76c9c',2)+e(81,74,5,6,'#644562')+e(123,74,5,6,'#644562')+e(69,88,11,6,'#f292bd')+e(135,88,11,6,'#f292bd')+p('M94 91Q102 98 110 91','none','#805276',2.7)+shine('M65 50Q92 35 114 42',4)
+);
+const photo=item('photo_wall','Boba wall pictures','Decor',220,250,150,
+ [0,1,2].map(i=>r(5+i*84,10+i%2*12,72,112,10,'url(#gold)','#b58c63',2)+r(12+i*84,17+i%2*12,58,98,6,['#e8d4f5','#f8d6e8','#c3e5eb'][i],'#fff5ec',2)+(i===0?sweet(19,28,44,70,'#e3b5df'):i===1?flower(126,75,19,'#f2a6d0'):star(210,65,23))).join('')
+);
+// Promote the detailed existing art and remove redundant flatter alternatives from the main catalogue.
+// Old saved objects remain valid: archived pieces can still be moved, swapped, or removed.
+for(let d of defs.values())if(d.key.startsWith('vector_catalog_')||d.key==='vector_plant')d.cat='Archive';
+const good=['catalog_0_1','catalog_1_4','catalog_4_1','catalog_5_3'];
+for(let k of good){let d=defs.get(k);if(d&&ASSET_MANIFEST[k])d.name=d.name.replace(/ · .+$/,'')}
+for(let k of ['classic_catalog_0_1','classic_catalog_1_4','classic_catalog_4_1','classic_catalog_5_3'])if(defs.has(k))defs.get(k).cat='Archive';
+// These collections use the detailed approved furniture alongside the new hand-authored SVG decor.
+const themes={
+ boba:{name:'Boba bedroom',icon:plushAxo,wall:'#e9c7ee',floor:'#efd0af',night:false,items:[['catalog_1_4',392,820,425],['catalog_4_1',1335,774,285],['catalog_3_1',955,796,360],[neonBow,1250,360,200],[neonFlower,280,410,130],[softRug,780,920,430],[plushAxo,625,850,120],[plushCapy,530,840,120],['art_home_mushroom',1120,690,94]],extras:[vanity,gaming,neonGame,vendor,gumball,photo,player,'art_home_cloud_cushion','new_flower_window','new_moon_curtains']},
+ glow:{name:'Neon gamer',icon:gaming,wall:'#d2c4eb',floor:'#d7c6e9',night:true,items:[[gaming,460,805,465],[arcade,1330,800,242],[bubbleChair,980,825,265],[softRug,750,922,425],[neonGame,465,382,225],[neonCapy,1310,350,215],[lava,625,614,90],[plushAxo,1000,816,110]],extras:[player,gumball,aquarium,vendor,neonBow,'touch_neon_heart','touch_neon_rainbow','catalog_0_1','catalog_3_9']},
+ capy:{name:'Capybara cosy',icon:plushCapy,wall:'#f0dfc5',floor:'#efd0af',night:false,items:[['catalog_0_1',446,791,410],['catalog_3_6',1300,788,345],['catalog_0_9',1060,836,275],['catalog_8_6',790,920,400],[neonCapy,420,390,215],[toyShelf,790,730,260],[plushCapy,570,835,135],[plushAxo,1190,860,120],['new_park_plant',1430,875,165]],extras:[cloudBed,teepee,bubbleChair,aquarium,photo,'new_cloud_bonsai','new_cloud_lantern','art_home_heart_cushion','catalog_4_1','catalog_1_4']},
+ cloud:{name:'Cloud reading nook',icon:cloudBed,wall:'#e6d6f7',floor:'#ead5de',night:false,items:[[cloudBed,422,826,380],[teepee,1320,815,330],['new_cloud_sofa',875,790,360],['catalog_4_10',105,753,190],[softRug,795,925,450],['touch_neon_moon',385,355,180],[neonFlower,1320,390,160],[plushAxo,660,870,130],[lava,1030,792,95]],extras:[bubbleChair,player,vanity,'new_cloud_books','new_cloud_moon','new_cloud_crystals','catalog_8_2','new_moon_curtains','catalog_0_9']},
+ tropical:{name:'Tropical hideaway',icon:'catalog_0_9',wall:'#dcead8',floor:'#efd0af',night:false,items:[['catalog_0_9',450,835,285],['catalog_2_2',935,802,425],['catalog_0_4',1350,828,235],['new_cloud_bonsai',180,817,190],['catalog_8_4',770,925,430],['catalog_7_16',1350,365,210],[neonFlower,550,357,180],['new_park_lantern',1180,817,105]],extras:[aquarium,bubbleChair,neonBow,player,'new_park_plant','new_cloud_flowerpot','art_pool_shellchair','art_pool_rainbowring','pool_umbrella']},
+ kitchen:{name:'Sweet kitchen',icon:vendor,wall:'#f5d7e2',floor:'#f8e9d5',night:false,items:[['catalog_5_3',200,770,240],['catalog_5_1',580,775,365],['catalog_5_2',915,775,265],[vendor,1340,805,245],['catalog_2_2',850,922,400],['touch_neon_boba',1030,345,200],[gumball,430,850,122]],extras:['catalog_5_4','catalog_5_5','catalog_2_1','catalog_2_6','art_cupcake','boba_pink',photo,neonFlower,'new_cloud_flowerpot']},
+ dining:{name:'Boba tea room',icon:'catalog_2_2',wall:'#f2d6e6',floor:'#f8e9d5',night:false,items:[['catalog_2_2',835,842,440],['catalog_3_7',200,777,345],[vendor,1410,799,235],[softRug,822,924,425],['touch_neon_boba',820,410,190],['new_cloud_flowerpot',1270,840,120],[gumball,400,850,135]],extras:['catalog_2_1','catalog_2_6','catalog_2_7','catalog_0_1',player,neonBow,'art_macarons','art_cupcake','art_cup_star']},
+ bath:{name:'Bubble spa',icon:'catalog_6_0',wall:'#dceef5',floor:'#ead5de',night:false,items:[['catalog_6_0',420,825,400],['catalog_6_3',1170,796,385],['catalog_6_2',855,845,185],['catalog_6_4',1440,796,160],[softRug,800,928,350],[neonFlower,460,370,180],['new_cloud_flowerpot',220,870,100]],extras:['catalog_6_1','catalog_6_6','catalog_6_12','art_pool_towels','new_round_window','art_home_cloud_cushion',lava,neonCapy,aquarium]}
+};
+const roomTheme={bedroom:'boba',lounge:'capy',kitchen:'kitchen',dining:'dining',bathroom:'bath',playroom:'cloud',study:'glow',garden:'tropical'};
+let theme=roomTheme.bedroom;
+const lightKeys=new Set([neonBow,neonGame,neonCapy,neonFlower,'touch_neon_heart','touch_neon_star','touch_neon_moon','touch_neon_boba','touch_neon_rainbow','touch_neon_axo']);
+const wallLike=d=>d&&(/neon|wall picture|wall light|wall art|window|curtain|hanging|mirror|art print|landscape print|wall shelf|fairy lights/i.test(d.name));
+const family=d=>{if(!d||isPet(d)||isPerson(d))return '';let n=d.name.toLowerCase();if(/neon/.test(n))return'neon';if(/wall picture|wall art|landscape print/.test(n))return'picture';if(/bed\b|daybed|loft/.test(n))return'bed';if(/sofa|loveseat/.test(n))return'sofa';if(/chair|beanbag|stool|pouffe/.test(n))return'chair';if(/vanity|desk/.test(n))return'desk';if(/rug/.test(n))return'rug';if(/wardrobe/.test(n))return'wardrobe';if(/shelf|bookcase|cabinet|dresser|drawers|storage/.test(n))return'storage';if(/fridge/.test(n))return'fridge';if(/table|island|dining set/.test(n))return'table';if(/lamp|light|lantern/.test(n))return'lamp';if(/plush|cushion/.test(n))return'plush';return''};
+function place(key,pt=null){
+ let d=defs.get(key);if(!d||!ASSET_MANIFEST[key])return;
+ let list=house.list(),wanted=family(d),hit=pt?E.pick(pt):null;
+ let target=pt?list.find(o=>o.id===hit?.id):house.selectedObj;
+ if(pt&&wanted&&(!target||family(defs.get(target.key))!==wanted)){target=[...list].reverse().find(o=>family(defs.get(o.key))===wanted&&Math.abs(pt.x-o.x)<o.w*.43&&pt.y>=o.y-objectHeight(o)&&pt.y<=o.y+15)}
+ if(target&&wanted&&family(defs.get(target.key))===wanted){
+  house.snapshot();let scale=target.w/(defs.get(target.key)?.width||target.w);
+  target.key=key;target.w=clamp(d.width*scale,40,650);target.unlit=false;house.motion.delete(target.id);house.poses.delete(target.id);house.selected=target.id;save();house.refresh();return;
+ }
+ if(pt){
+  if(list.length>=80)return;house.snapshot();let w=d.width,h=objectHeight({key,w}),wall=wallLike(d),rug=d.cat==='Rugs';
+  let x=clamp(pt.x,w*.30,W-w*.30),y=wall?clamp(pt.y+h*.38,Math.min(h*.7,380),660):rug?clamp(pt.y+h*.15,740,H-10):clamp(pt.y+h*.43,Math.min(h*.75,480),H-10);
+  let o={key,id:objUid(),x,y,w,layer:wall?-2:rug?-3:0,angle:0,flip:false};list.push(o);house.selected=o.id;save();house.refresh();return
+ }
+ // A tap is an alternative to dragging. It uses the original automatic placement.
+ house.add(key)
+}
+function putSet(id){
+ const t=themes[id];if(!t||house.list().length!==0)return false;
+ house.snapshot();let room=house.roomState();room.wall=t.wall;room.floor=t.floor;room.night=t.night;
+ for(let [key,x,y,w] of t.items)if(defs.has(key)&&ASSET_MANIFEST[key]){let d=defs.get(key);room.items.push({key,id:objUid(),x,y,w,layer:wallLike(d)?-2:d.cat==='Rugs'?-3:0,angle:0,flip:false})}
+ house.selected=null;house.paintCache.clear();save();house.refresh();return true
+}
+const sty=document.createElement('style');sty.textContent='#app #tray .bb-style-piece{width:112px;height:94px;min-height:94px;touch-action:none;border-radius:18px}#app #tray .bb-style-piece img{width:99px;height:71px;object-fit:contain}#app #tray .bb-style-piece span{font-size:10px}#bb-sub .bb-theme{display:inline-flex;align-items:center;gap:7px;min-height:48px;flex:0 0 auto}#bb-sub .bb-theme img{width:41px;height:39px;object-fit:contain;pointer-events:none}#bb-sub .bb-theme[aria-pressed=true]{background:#e6c9f6!important}.decor-room-set{border-color:#cb94e0!important;background:#f8e5ff!important}#bb-decor-ghost{position:fixed;pointer-events:none;z-index:15000;transform:translate(-50%,-60%);width:125px;height:125px;object-fit:contain;filter:drop-shadow(0 5px 6px #704d8160)}#bb-decor-ghost[hidden]{display:none}@media(max-width:650px){#app #tray .bb-style-piece{width:89px;height:77px;min-height:77px}#app #tray .bb-style-piece img{width:78px;height:54px}}';
+document.head.append(sty);
+const ghost=document.createElement('img');ghost.id='bb-decor-ghost';ghost.alt='';ghost.hidden=true;document.body.append(ghost);
+function artSrc(k){return BAY_EMBED[k]||'assets/'+ASSET_MANIFEST[k]?.file}
+function tileDrag(key){
+ let d=defs.get(key),b=tile(d.name,key,()=>place(key));b.classList.add('bb-style-piece');b.title=d.name;let start=null,mode='',skip=false;
+ const clear=()=>{start=null;mode='';ghost.hidden=true;ghost.removeAttribute('src')};
+ b.addEventListener('pointerdown',v=>{if(v.pointerType==='mouse'&&v.button!==0)return;start={id:v.pointerId,x:v.clientX,y:v.clientY,scroll:$('tray').scrollLeft};mode='';skip=false;try{b.setPointerCapture(v.pointerId)}catch{}});
+ b.addEventListener('pointermove',v=>{if(!start||start.id!==v.pointerId)return;let dx=v.clientX-start.x,dy=v.clientY-start.y;if(!mode&&Math.hypot(dx,dy)>10){mode=Math.abs(dx)>Math.abs(dy)*1.8&&Math.abs(dy)<26?'scroll':'drag';skip=true;if(mode==='drag'){ghost.src=artSrc(key);ghost.hidden=false}}if(mode==='scroll')$('tray').scrollLeft=start.scroll-dx;else if(mode==='drag'){v.preventDefault();ghost.style.left=v.clientX+'px';ghost.style.top=v.clientY+'px'}});
+ b.addEventListener('pointerup',v=>{if(!start||start.id!==v.pointerId)return;let drag=mode==='drag';clear();if(!drag||E.scene!==house)return;let rr=E.canvas.getBoundingClientRect();if(v.clientX>=rr.left&&v.clientX<=rr.right&&v.clientY>=rr.top&&v.clientY<=rr.bottom){let pt=E.coords(v);if(pt.x>=0&&pt.x<=W&&pt.y>=0&&pt.y<=H)place(key,pt)}v.preventDefault()});
+ b.addEventListener('pointercancel',clear);b.addEventListener('lostpointercapture',clear);b.addEventListener('click',v=>{if(skip){skip=false;v.preventDefault();v.stopImmediatePropagation()}},true);return b
+}
+function themeBtn(id){let t=themes[id],b=button(t.name,()=>{theme=id;house.refresh()},{active:theme===id,aria:t.name});b.classList.add('bb-theme');let im=document.createElement('img');im.src=artSrc(t.icon);im.alt='';b.prepend(im);return b}
+const prevRefresh=house.refresh.bind(house);
+house.refresh=function(...args){
+ if(this.category!=='Studio'){
+  prevRefresh(...args);
+  const dock=$('dock'),b=button('Styles',()=>{theme=roomTheme[this.room]||'boba';this.category='Studio';this.refresh()},{icon:'✦',aria:'Decor Studio'});const im=document.createElement('img');im.src=artSrc(neonBow);im.alt='';b.querySelector('.ico')?.remove();b.prepend(im);dock.insertBefore(b,dock.children[1]||null);
+  // Put the most polished artwork first in the ordinary furniture inventory.
+  if(!['Dress','Paint'].includes(this.category)){let tray=$('tray'),children=[...tray.children];let rank=x=>{let name=x.getAttribute('aria-label')||'';let d=[...defs.values()].find(o=>o.name===name);return d?(d.key.startsWith('decor21_')?0:good.includes(d.key)?1:(BAY_EMBED[d.key]||'').startsWith('data:image/svg')?3:2):4};children.sort((a,b)=>rank(a)-rank(b));tray.replaceChildren(...children)}
+  return
+ }
+ const t=themes[theme]||themes[roomTheme[this.room]];let dock=[button('Rooms',()=>go('housemap'),{icon:'⌂'}),button('Styles',()=>this.refresh(),{icon:'✦',active:true,aria:'Decor Studio'}),button('Furniture',()=>{this.category=recommendedRoom[this.room];this.refresh()},{icon:'🛋'}),button('Paint',()=>{this.category='Paint';this.refresh()},{icon:'🎨'}),button('Lights',()=>{this.category='Lights';this.refresh()},{icon:'✧'}),button('Pets',()=>{this.category='Pets';this.refresh()},{icon:'♡'}),button('Dress',()=>{this.category='Dress';this.refresh()},{icon:'👕'})];
+ let ids=[...new Set(t.items.map(x=>x[0]).concat(t.extras,pieces.filter(k=>defs.get(k)?.cat==='Lights')))].filter(k=>defs.has(k)&&ASSET_MANIFEST[k]);
+ let tray=ids.map(tileDrag);
+ if(this.list().length===0){let b=tile('Try this room',t.icon,()=>putSet(theme));b.classList.add('bb-style-piece','decor-room-set');tray.unshift(b)}
+ controls(roomDefs[this.room],dock,tray);$('bb-sub').replaceChildren(...Object.keys(themes).map(themeBtn));
+ let bar=document.createElement('div');bar.className='bb-tools';const small=(ico,name,fn)=>{let b=button('',fn,{aria:name,type:'tool'});b.textContent=ico;b.title=name;return b};
+ bar.append(small('↶','Undo',()=>this.undo()));
+ let o=this.selectedObj;if(o){bar.append(small('×','Put away',()=>{this.snapshot();this.list().splice(this.list().indexOf(o),1);this.motion.delete(o.id);this.poses.delete(o.id);this.selected=null;save();this.refresh()}),small('−','Smaller',()=>{this.snapshot();o.w=clamp(o.w*.87,38,650);save()}),small('+','Bigger',()=>{this.snapshot();o.w=clamp(o.w*1.15,38,650);save()}),small('↔','Turn',()=>{this.snapshot();o.flip=!o.flip;save()}))}
+ $('overlay').append(bar)
+};
+const enter0=house.enter.bind(house);
+house.enter=function(){theme=roomTheme[this.room]||'boba';this.category='Studio';enter0()};
+const oldSelect=house.select.bind(house);
+house.select=function(o){if(['decor21_aquarium','decor21_recordplayer','decor21_arcade','decor21_lava','decor21_vendor','decor21_gumballs','decor21_gaming'].includes(o.key)){this.snapshot();o.playing=o.playing===false;save()}oldSelect(o)};
+const img0=E.img.bind(E);
+E.img=function(key,x,y,w,h,opts={}){
+ if(E.scene!==house)return img0(key,x,y,w,h,opts);
+ let o=house.list().find(a=>a.key===key&&Math.abs(a.x-w/2-x)<3&&Math.abs(a.y-h-y)<3);
+ const interactive=['decor21_aquarium','decor21_recordplayer','decor21_arcade','decor21_lava','decor21_vendor','decor21_gumballs','decor21_gaming'];
+ if(!o)return img0(key,x,y,w,h,opts);
+ if(lightKeys.has(key)&&!o.unlit){let ctx=E.ctx;ctx.save();let hue=/game|boba/.test(key)?'#78dafa':/capy|star/.test(key)?'#ffd477':'#f3a5e9';let gr=ctx.createRadialGradient(x+w/2,y+h/2,0,x+w/2,y+h/2,w*.86);gr.addColorStop(0,hue+'55');gr.addColorStop(1,hue+'00');ctx.fillStyle=gr;ctx.fillRect(x-w*.5,y-h*.6,w*2,h*2.2);ctx.restore()}
+ let result=img0(key,x,y,w,h,opts);
+ if(!result||!interactive.includes(key)||o.playing===false)return result;
+ let ctx=E.ctx,t=E.quiet?0:E.time/1000;ctx.save();ctx.translate(x+w/2,y+h/2);ctx.scale(o.flip?-1:1,1);ctx.translate(-w/2,-h/2);
+ let pos=(a,b)=>[w*a,h*b];
+ if(key==='decor21_aquarium'){for(let i=0;i<3;i++){let xx=w*(.26+i*.22+Math.sin(t*.85+i*2)*.09),yy=h*(.35+.1*Math.sin(t+i));let pet=i===1?'axo_lilac':'axo_pink';let ww=w*.16,hh=h*.19;img0(pet,xx-ww/2,yy,ww,hh,{flip:Math.cos(t*.85+i*2)<0});for(let b=0;b<2;b++){let v=(t*.21+i*.19+b*.5)%1;oval(ctx,xx+w*.04,yy-h*.28*v,w*.009,w*.009,'#e6fbff95','#fff',1)}}}
+ else if(key==='decor21_lava'){let xx=w*.5+Math.sin(t*1.1)*w*.10,yy=h*(.43+.15*Math.cos(t*.7));oval(ctx,xx,yy,w*.10,h*.06,'#f9b5e1ab');oval(ctx,w*.49-w*.10*Math.sin(t*.8),h*(.5+.13*Math.sin(t*.7)),w*.08,h*.07,'#a3def1a0')}
+ else if(key==='decor21_recordplayer'){let a=t*3;oval(ctx,w*.404+Math.cos(a)*w*.19,h*.578+Math.sin(a)*h*.060,w*.012,w*.008,'#fff3fa');}
+ else if(key==='decor21_arcade'||key==='decor21_gaming'){for(let j=0;j<4;j++){let xx=w*(.30+j*.10),yy=h*(key==='decor21_arcade'?.37:.22)+Math.sin(t*2+j)*h*.015;sparkle(ctx,xx,yy,w*.014,'#fff6b8')}}
+ else if(key==='decor21_gumballs'||key==='decor21_vendor'){let yy=h*(.51+.05*Math.sin(t*2));sparkle(ctx,w*.55,yy,w*.025,'#fff7cb')}
+ ctx.restore();return result
+};
+window.BobaBay.decorStudio={themes,pieces,place,putSet,open:(room='bedroom')=>openRoom(room),selectTheme:id=>{if(themes[id]){theme=id;house.category='Studio';house.refresh()}},current:()=>theme};
+if(E.scene===house)house.refresh();
+})();
