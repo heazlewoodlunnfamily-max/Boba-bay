@@ -967,3 +967,239 @@ cloud.draw=function(c){if(this.mode!=='Music')return oldCloudDraw(c);E.cover('wo
 window.BobaBay.play23={radio,poolKeys,chooseSnack,pinchActive:()=>!!pinch,version:'Play 23'};
 if(E.scene===map)map.enter();
 })();
+
+
+/* ROOM 24: perspective dollhouse, wall planes, surface placement and a richer decorating studio. */
+(function(){
+'use strict';
+if(window.__bbRoom24)return;window.__bbRoom24=true;
+const D=window.BobaBay.decorStudio, R=house, world=$('world');
+const rooms={
+ bedroom:[255,675,785,'#cba8d9','#d7b7df'],lounge:[275,648,785,'#d8b0dc','#e9c4e5'],
+ kitchen:[230,670,786,'#c4c3a1','#e6c8ad'],dining:[230,660,785,'#dba39e','#f2c2b4'],
+ bathroom:[240,625,780,'#9ac2c4','#b7d8d6'],study:[235,650,790,'#b4cbb4','#d5d9bd'],
+ playroom:[255,658,790,'#d9b5df','#efd0e8'],garden:[0,658,658,'#d9c3ac','#e6d7c3']
+};
+const finishes=['Original','Panelled','Gingham','Little stars','Scallops','Blossoms'];
+const state=()=>R.roomState(), room=()=>rooms[R.room]||rooms.bedroom;
+const perspective=()=>R.room!=='garden'&&state().depthView!==false;
+const name=o=>defs.get(o.key)?.name||'';
+const wallItem=o=>{let d=defs.get(o.key),n=d?.name||'';return !!d?.approvedWall||o.layer===-2||/wall picture|wall art|wall clock|wall charm|wall shelf|fairy lights|hanging|macrame|curtain|window|(?:^|\s)neon$|lighted arch mirror|landscape print|photo wall|neon sign/i.test(n)&&!/table lamp/i.test(n)};
+const softItem=o=>/cushion|pillow|plush|ornament|beanbag|pouffe/i.test(name(o));
+const rugItem=o=>defs.get(o.key)?.cat==='Rugs'||o.layer===-3;
+const actor=o=>isPerson(o)||isPet(o);
+const tabletop=o=>!actor(o)&&!wallItem(o)&&!rugItem(o)&&!['Furniture','Storage','Bedroom','Kitchen','Dining','Bathroom','Archive'].includes(defs.get(o.key)?.cat)&&o.w<245&&!/floor lamp/i.test(name(o));
+const furniture=o=>!actor(o)&&!wallItem(o)&&!rugItem(o)&&(/Furniture|Storage|Bedroom|Kitchen|Dining|Bathroom/.test(defs.get(o.key)?.cat||'')||/bed|sofa|chair|table|cabinet|wardrobe|desk|vanity|fridge|bookshelf|dresser|arcade|bench/i.test(name(o)))&&!tabletop(o);
+const supported=o=>!actor(o)&&!rugItem(o)&&/table|desk|vanity|dresser|cabinet|drawer|shelf|bookcase|counter|sideboard|storage|island|bed|sofa|chair/i.test(name(o))&&!/wall picture|floor lamp/i.test(name(o));
+const sf=o=>o.surface||(wallItem(o)?'back':'floor');
+const floorLine=x=>{let [s,b,e]=room();if(!perspective()||!s)return b;return b+(e-b)*Math.max(0,1-Math.min(x,W-x)/s)};
+const nearestWall=x=>{let s=room()[0];return perspective()&&s?(x<s+22?'left':x>W-s-22?'right':'back'):'back'};
+const depth=o=>clamp(.78+(o.y-floorLine(o.x))/(H-floorLine(o.x))*.32,.72,1.1);
+const idTo=o=>R.list().find(a=>a.id===o);
+function geometry(o){
+ let h=objectHeight(o),x=o.x,y=o.y,w=o.w,face=o.facing||'front',s=sf(o),sx=1,sy=1,sh=0,thick=0,side=0;
+ if(!perspective()||actor(o))return {x,y,w,h,sx,sy,sh,thick,side};
+ if(s==='left'||s==='right'){let width=room()[0],max=Math.max(60,width-34);sx=Math.min(.72,max/w);sy=.91;sh=(s==='left'?-.34:.34)*sx;side=s==='left'?-1:1;thick=wallItem(o)?Math.min(5,w*.025):0;}
+ else if(s==='back'){sx=.91;sy=.91}
+ else if(s==='shelf'||s==='table'){sx=sy=.93}
+ else {sx=sy=depth(o);if(rugItem(o)){sy*=.69;}else if(face!=='front'&&furniture(o)){side=face==='left'?-1:1;sx*=.72;sh=side*.31*sx;thick=Math.min(51,w*.115*depth(o));}else if(furniture(o)){thick=Math.min(15,w*.035*depth(o));side=1;}}
+ return{x,y,w,h,sx,sy,sh,thick,side};
+}
+function project(g,x,y){let dx=x-g.x,dy=y-g.y;return{x:g.x+dx*g.sx,y:g.y+dx*g.sh+dy*g.sy}}
+function quad(g){let a=project(g,g.x-g.w/2,g.y-g.h),b=project(g,g.x+g.w/2,g.y-g.h),c=project(g,g.x+g.w/2,g.y),d=project(g,g.x-g.w/2,g.y);return[a,b,c,d]}
+function bounds(g){let q=quad(g),x=Math.min(...q.map(p=>p.x)),y=Math.min(...q.map(p=>p.y));return{x:x-9,y:y-9,w:Math.max(...q.map(p=>p.x))-x+18,h:Math.max(...q.map(p=>p.y))-y+18}}
+function surfaceTop(o){
+ const n=name(o).toLowerCase(),h=objectHeight(o);
+ let ratios=/wall shelf/.test(n)?[.43]:/bookcase|bookshelf|display shelf|ladder shelf|perfume shelf/.test(n)?[.48,.18]:/vanity/.test(n)?[.28]:/bed|sofa|chair/.test(n)?[.38]:[.67];
+ return ratios.map(r=>({y:o.y-h*r,span:o.w*.76}));
+}
+function studySlots(){return R.room==='study'?[.26,.74].flatMap((_,i)=>[325,452,589].map(y=>({x:i?1430:242,y,span:275}))):[]}
+function findSupport(o,p){
+ if(!tabletop(o)&&!softItem(o))return null;
+ let candidates=[];
+ for(let parent of R.list()){if(parent===o||!supported(parent)||parent.parentId)continue;if(/bed|sofa|chair/i.test(name(parent))&&!softItem(o))continue;const g=geometry(parent);
+ for(let q of surfaceTop(parent)){const at=project(g,parent.x,q.y),span=q.span*g.sx;let dx=Math.abs(p.x-at.x),dy=Math.abs(p.y-at.y);if(dx<span/2+15&&dy<Math.max(62,objectHeight(o)*.45))candidates.push({parent,q,at,score:dy+dx*.08})}}
+ for(let q of studySlots())if(Math.abs(p.x-q.x)<q.span/2&&Math.abs(p.y-q.y)<70)candidates.push({slot:q,score:Math.abs(p.y-q.y)});
+ return candidates.sort((a,b)=>a.score-b.score)[0]||null
+}
+function attach(o,hit,p){
+ if(hit.slot){o.surface='shelf';delete o.parentId;o.x=clamp(p.x,hit.slot.x-hit.slot.span*.45,hit.slot.x+hit.slot.span*.45);o.y=hit.slot.y;o.layer=-.9;return}
+ let parent=hit.parent,g=geometry(parent);
+ o.surface='table';o.parentId=parent.id;o.attachU=clamp((p.x-parent.x)/(g.sx*parent.w),-.32,.32);o.attachV=(parent.y-hit.q.y)/objectHeight(parent);o.facing='front';syncOne(o);
+}
+function syncOne(o){if(!o.parentId)return;let p=idTo(o.parentId);if(!p||p===o){delete o.parentId;o.surface='floor';o.layer=0;return}let g=geometry(p),at=project(g,p.x+clamp(o.attachU||0,-.38,.38)*p.w,p.y-objectHeight(p)*clamp(o.attachV||.65,.1,.95));o.x=at.x;o.y=at.y+3;o.layer=(p.layer||0)+(p.y-o.y)/1000+.016;}
+function syncAll(){for(let o of R.list())if(o.parentId)syncOne(o)}
+function detach(o){delete o.parentId;delete o.attachU;delete o.attachV;if(o.surface==='table'||o.surface==='shelf'){o.surface='floor';o.layer=0}}
+function fitWall(o,s,px,py){
+ const [a,b]=room();o.surface=s;o.facing='front';o.layer=-2;detach(o);o.surface=s;o.layer=-2;
+ const g=geometry(o),half=g.w*g.sx/2;
+ if(s==='left')o.x=clamp(px,Math.min(a/2,half+13),Math.max(a/2,a-half-13));
+ else if(s==='right')o.x=clamp(px,W-a+Math.min(a/2,half+13),W-Math.min(a/2,half+13));
+ else o.x=clamp(px,(perspective()?a:0)+half+12,W-(perspective()?a:0)-half-12);
+ let top=s==='back'?100:145,bottom=floorLine(o.x)-25,hh=objectHeight(o)*g.sy;
+ o.y=clamp(py,Math.min(bottom,top+hh),bottom);return o
+}
+function fitFloor(o,px,py,auto=true){
+ detach(o);o.surface='floor';o.layer=rugItem(o)?-3:0;o.x=clamp(px,o.w*.19,W-o.w*.19);o.y=clamp(py,floorLine(o.x)+12,H-12);
+ if(auto&&furniture(o)&&!o.manualFacing)o.facing=perspective()?(o.x<room()[0]+65?'left':o.x>W-room()[0]-65?'right':'front'):'front';return o
+}
+function placeAt(o,p,auto=true){
+ if(wallItem(o)){let w=nearestWall(p.x);return fitWall(o,w,p.x,p.y)}
+ if(!actor(o)&&!rugItem(o)){const h=findSupport(o,{x:p.x,y:p.y});if(h){attach(o,h,p);return o}}
+ return fitFloor(o,p.x,p.y,auto)
+}
+function makeObject(key,p){
+ let d=defs.get(key);if(!d||!ASSET_MANIFEST[key]||R.list().length>=80)return;
+ R.snapshot();let w=d.width,o={id:objUid(),key,w,x:W/2,y:H-90,layer:0,angle:0,flip:false};
+ let n=R.list().length;
+ if(p){let h=objectHeight(o);placeAt(o,{x:p.x,y:p.y+(wallItem(o)?h*.45:0)})}
+ else if(wallItem(o)){let x=[125,W-125,420,1260,630,1040][n%6];fitWall(o,nearestWall(x),x,420+(n%3)*55)}
+ else {let x=[460,1160,800,320,1380,630,1040][n%7];fitFloor(o,x,Math.max(floorLine(x)+35,810+(n%3)*40))}
+ R.list().push(o);R.selected=o.id;syncAll();save();R.refresh();return o
+}
+/* Keep the illustrated original room and construct shaded side walls only in the dollhouse view. */
+const bgCache=new Map();
+function polygon(c,pts){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath()}
+function wallpaper(c,kind,color){
+ if(kind==='Original')return;
+ c.save();c.globalAlpha=.22;
+ if(kind==='Gingham'){c.fillStyle='#fff9f3';for(let x=0;x<W;x+=100)c.fillRect(x,0,50,H);for(let y=0;y<H;y+=100)c.fillRect(0,y,W,50)}
+ else if(kind==='Panelled'){for(let x=25;x<W;x+=110){rounded(c,x,130,85,470,16,null,color,3);rounded(c,x+8,140,69,450,12,null,'#fff9f1',3)}}
+ else if(kind==='Scallops'){for(let y=120;y<H;y+=64)for(let x=-40;x<W;x+=76){c.beginPath();c.arc(x+(y%128?38:0),y,38,Math.PI,Math.PI*2);c.strokeStyle=color;c.lineWidth=2.5;c.stroke()}}
+ else for(let y=70;y<H;y+=92)for(let x=35;x<W;x+=94){let a=x+(Math.floor(y/92)%2)*46;if(kind==='Little stars')sparkle(c,a,y,9,color);else{for(let i=0;i<5;i++){let t=i*Math.PI*2/5;oval(c,a+Math.cos(t)*7,y+Math.sin(t)*7,5,5,'#fff6ed')}oval(c,a,y,4,4,color)}}
+ c.restore()
+}
+function wallPanel(c,left,s,b,e,base,tint,finish){
+ const a=left?0:W,z=left?s:W-s,d=left?1:-1,pts=[[a,0],[z,120],[z,b],[a,e]];
+ c.save();polygon(c,pts);c.clip();
+ c.fillStyle=grad(c,a,0,(z-a),0,left?[base,tint]:[base,tint]);c.fillRect(Math.min(a,z),0,s,H);
+ // A shaded papered wall, subtle perspective-panel seams and architectural trim.
+ wallpaper(c,finish,'#8b6890');
+ let floor=xx=>e+(b-e)*(Math.abs(xx-a)/s),top=xx=>120*(Math.abs(xx-a)/s);
+ for(let i=0;i<4;i++){let xx=a+d*(16+i*(s-26)/4);c.beginPath();c.moveTo(xx,top(xx)+20);c.lineTo(xx,floor(xx)-31);c.strokeStyle='#8c648b25';c.lineWidth=2;c.stroke();c.beginPath();c.moveTo(xx+d*3,top(xx)+20);c.lineTo(xx+d*3,floor(xx)-31);c.strokeStyle='#fff8ef47';c.stroke()}
+ polygon(c,[[a,e-40],[z,b-40],[z,b],[a,e]]);c.fillStyle=grad(c,a,e-40,z-a,b-e,['#fce7ce','#c49a8a']);c.fill();c.strokeStyle='#a97885';c.lineWidth=2;c.stroke();
+ polygon(c,[[a,0],[z,120],[z,140],[a,20]]);c.fillStyle='#ffedda';c.fill();c.strokeStyle='#b890a0';c.lineWidth=2;c.stroke();
+ c.restore();c.beginPath();c.moveTo(z,120);c.lineTo(z,b);c.lineWidth=3;c.strokeStyle='#76536e55';c.stroke()
+}
+function backgroundOverlay(){
+ let r=state(),kind=r.wallFinish||'Original',[s,b,e,base,tint]=room(),mask=(r.classicArt&&ASSET_MANIFEST['classic_room6_'+R.room]?'classic_':'')+'room6_'+R.room+'_wall';
+ const maskReady=!!ASSET_MANIFEST[mask]&&E.ready(mask);
+ let hash=[R.room,r.wall,r.sideColor,kind,r.night,perspective(),maskReady,r.classicArt].join('|');if(bgCache.has(hash))return bgCache.get(hash);
+ let cv=document.createElement('canvas');cv.width=W;cv.height=H;let c=cv.getContext('2d');
+ if(kind!=='Original'&&maskReady){wallpaper(c,kind,'#84628d');c.globalCompositeOperation='destination-in';c.drawImage(E.load(mask),0,0,W,H);c.globalCompositeOperation='source-over'}
+ if(perspective()){let color=r.sideColor||r.wall||base;wallPanel(c,true,s,b,e,color,r.sideColor||r.wall||tint,kind);wallPanel(c,false,s,b,e,color,r.sideColor||r.wall||tint,kind);if(r.night){c.fillStyle='#24174138';polygon(c,[[0,0],[s,120],[s,b],[0,e]]);c.fill();polygon(c,[[W,0],[W-s,120],[W-s,b],[W,e]]);c.fill()}}
+ bgCache.set(hash,cv);if(bgCache.size>8)bgCache.delete(bgCache.keys().next().value);return cv
+}
+const paint0=R.paint.bind(R);R.paint=function(c){paint0(c);if(R.room!=='garden'||state().wallFinish)c.drawImage(backgroundOverlay(),0,0)};
+/* Render every illustrated object on its surface with projected width, contact shadow and depth. */
+const img0=E.img.bind(E),hit0=E.hit.bind(E),pick0=E.pick.bind(E),draw0=R.draw.bind(R);
+let drawing=false,drawn=new Set(),silhouettes=new Map();
+function shadeImage(key){if(silhouettes.has(key))return silhouettes.get(key);let i=E.load(key);if(!i.complete||!i.naturalWidth)return null;
+ let a=document.createElement('canvas');a.width=i.naturalWidth;a.height=i.naturalHeight;let c=a.getContext('2d');c.drawImage(i,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='#49344c44';c.fillRect(0,0,a.width,a.height);c.globalCompositeOperation='source-over';silhouettes.set(key,a);if(silhouettes.size>48)silhouettes.delete(silhouettes.keys().next().value);return a}
+function contact(c,o,g){if(rugItem(o))return;c.save();if(['back','left','right'].includes(sf(o))){c.shadowBlur=13;c.shadowColor='#50304445';c.shadowOffsetX=g.side*4+3;c.shadowOffsetY=5;return c.restore()}
+ if(sf(o)==='floor'){let q=c.createRadialGradient(o.x+g.thick*.25,o.y-3,2,o.x+g.thick*.25,o.y-3,Math.max(16,o.w*.44*g.sx));q.addColorStop(0,'#52354e35');q.addColorStop(1,'#52354e00');c.translate(o.x+g.thick*.25,o.y-2);c.scale(1,.20);c.translate(-o.x-g.thick*.25,-o.y+2);c.fillStyle=q;c.fillRect(o.x-o.w*.58,o.y-o.w*.58,o.w*1.3,o.w*1.3)}c.restore()}
+E.img=function(key,x,y,w,h,opts={}){
+ if(!drawing||E.scene!==R)return img0(key,x,y,w,h,opts);
+ let o=R.list().find(a=>!actor(a)&&!drawn.has(a.id)&&a.key===key&&Math.abs(a.x-w/2-x)<3&&Math.abs(a.y-h-y)<4);
+ if(!o)return img0(key,x,y,w,h,opts);drawn.add(o.id);
+ let g=geometry(o),c=E.ctx;contact(c,o,g);c.save();c.translate(o.x,o.y);c.transform(g.sx,g.sh,0,g.sy,0,0);c.translate(-o.x,-o.y);
+ if(perspective()&&g.thick&&E.ready(key)){
+  let im=shadeImage(key);if(im){let d=(g.side||1)*g.thick/g.sx;
+   c.save();if(opts.flip){c.translate(o.x,0);c.scale(-1,1);c.translate(-o.x,0);d=-d}
+   for(let i=5;i>=1;i--){let u=i/5;c.globalAlpha=.94;c.drawImage(im,x+d*u,y-g.thick*.24*u,w,h)}c.restore()}
+ }
+ let ok=img0(key,x,y,w,h,opts);c.restore();return ok
+};
+function pointIn(p,q){let sign=0;for(let i=0;i<q.length;i++){let a=q[i],b=q[(i+1)%q.length],v=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);if(Math.abs(v)<2)continue;if(sign&&Math.sign(v)!==sign)return false;sign=Math.sign(v)}return true}
+E.hit=function(id,x,y,w,h,fn,drag){
+ if(!drawing||E.scene!==R)return hit0(id,x,y,w,h,fn,drag);
+ let o=idTo(id);if(!o||actor(o))return hit0(id,x,y,w,h,fn,drag);
+ let g=geometry(o),b=bounds(g);
+ hit0(id,b.x,b.y,b.w,b.h,()=>R.select(o),{
+ start:p=>{R.selected=o.id;R.motion.delete(o.id);R.drag={o,dx:o.x-p.x,dy:o.y-p.y,sx:o.x,sy:o.y,recorded:false}},
+ move:(p,a)=>{if(!a.moved||!R.drag)return;let d=R.drag;if(!d.recorded){R.snapshot();d.recorded=true;detach(o)}placeAt(o,{x:p.x+d.dx,y:p.y+d.dy});syncAll()},
+ end:()=>{if(R.drag?.recorded){syncAll();save();R.refresh()}R.drag=null},
+ cancel:()=>{R.drag=null;syncAll();save()}
+ });E.hits[E.hits.length-1].roomQuad=quad(g)
+};
+E.pick=function(p){
+ if(E.scene!==R)return pick0(p);
+ for(let i=this.hits.length-1;i>=0;i--){let h=this.hits[i];if(p.x<h.x||p.x>h.x+h.w||p.y<h.y||p.y>h.y+h.h)continue;if(!h.roomQuad||pointIn(p,h.roomQuad))return h}return null
+};
+R.draw=function(c){
+ syncAll();let selection=this.selected;const o=this.selectedObj;
+ drawing=true;drawn.clear();if(o&&!actor(o))this.selected=null;
+ try{draw0(c)}finally{drawing=false;this.selected=selection}
+ if(o&&!actor(o)){
+ let g=geometry(o),q=quad(g);c.save();c.beginPath();q.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.strokeStyle='#fff9ff';c.lineWidth=5;c.setLineDash([10,7]);c.stroke();c.setLineDash([]);
+ for(let p of [q[0],q[2]])oval(c,p.x,p.y,7,7,'#fff8ee','#a77cb5',2);
+ c.restore()
+ }
+};
+R.select=function(o){this.selected=o.id;this.refresh(false)};
+/* Pinch retains the original two-finger mechanism and settles attached/wall objects on release. */
+const move0=E.move.bind(E),up0=E.up.bind(E);
+E.move=function(e){move0(e);if(E.scene===R&&window.BobaBay.play23.pinchActive()){let o=R.selectedObj;if(o&&!actor(o)){if(wallItem(o))fitWall(o,sf(o),o.x,o.y);else if(o.parentId)syncOne(o);else if(sf(o)!=='shelf')fitFloor(o,o.x,o.y,false);syncAll()}}};
+E.up=function(e){let active=E.scene===R&&window.BobaBay.play23.pinchActive();up0(e);if(active&&!window.BobaBay.play23.pinchActive()){syncAll();save()}};
+/* A curated decor shop, independent additions, and clear placement/orientation actions. */
+const css=document.createElement('style');css.textContent='#bb-sub .room-filter{min-height:47px;padding:8px 12px;font-size:14px}#tray .room24-piece{width:116px;height:96px;min-height:96px;background:#fffaf7;border-radius:18px;touch-action:none}#tray .room24-piece img{width:100px;height:68px;object-fit:contain}#tray .room24-piece span{white-space:normal;max-height:25px;line-height:1.05}#tray .room24-wall{border-color:#c3a0da;background:#f8efff}#tray .room24-table{border-color:#e5b9be;background:#fff5ef}.room24-tools{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;pointer-events:none!important}.room24-tools button,.room24-tools span{pointer-events:auto;background:#fffaf3f5;border:2px solid #d7b4dd;box-shadow:0 2px 0 #c2a1d2;border-radius:13px;min-height:38px;font-size:13px;padding:5px 9px}.room24-tools span{pointer-events:none;display:flex;align-items:center;font-weight:900;color:#92629f;background:#f4e2f3}.room24-ghost{position:fixed;z-index:16000;pointer-events:none;width:120px;height:120px;object-fit:contain;transform:translate(-50%,-65%);filter:drop-shadow(0 7px 6px #69466b55)}.room24-ghost[hidden]{display:none}.room24-finish{height:76px;min-width:96px;flex-direction:column;white-space:normal}.room24-finish .ico{font-size:27px}@media(max-width:650px){#tray .room24-piece{width:90px;height:80px;min-height:80px}#tray .room24-piece img{width:80px;height:53px}.room24-tools button,.room24-tools span{font-size:11px;min-height:34px;padding:4px 6px}}';
+document.head.append(css);
+const ghost=document.createElement('img');ghost.className='room24-ghost';ghost.alt='';ghost.hidden=true;document.body.append(ghost);
+function decorTile(key){
+ let d=defs.get(key),b=tile(d.name,key,()=>makeObject(key));b.classList.add('bb-style-piece','room24-piece');let o={key,w:d.width,layer:0};
+ if(wallItem(o))b.classList.add('room24-wall');else if(tabletop(o))b.classList.add('room24-table');
+ let start=null,mode='',skip=false;
+ function clear(){start=null;mode='';ghost.hidden=true}
+ b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;start={id:e.pointerId,x:e.clientX,y:e.clientY,scroll:$('tray').scrollLeft};mode='';skip=false;try{b.setPointerCapture(e.pointerId)}catch{}});
+ b.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(!mode&&Math.hypot(dx,dy)>10){mode=Math.abs(dx)>Math.abs(dy)*1.7&&Math.abs(dy)<28?'scroll':'drag';skip=true;if(mode==='drag'){ghost.src=BAY_EMBED[key]||'assets/'+ASSET_MANIFEST[key].file;ghost.hidden=false}}if(mode==='scroll')$('tray').scrollLeft=start.scroll-dx;else if(mode==='drag'){e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}});
+ b.addEventListener('pointerup',e=>{if(!start||e.pointerId!==start.id)return;let drag=mode==='drag';clear();if(drag&&E.scene===R){let rect=world.getBoundingClientRect(),p=E.coords(e);if(e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H)makeObject(key,p);e.preventDefault()}});
+ b.addEventListener('pointercancel',clear);b.addEventListener('lostpointercapture',clear);b.addEventListener('click',e=>{if(skip){skip=false;e.preventDefault();e.stopImmediatePropagation()}},true);return b
+}
+let filter='All';
+const groups=['All','Wall art','Tabletop','Lighting','Plants','Soft furnishings','Furniture'];
+function groupOf(a){let o={key:a.key,w:a.width,layer:0},n=a.name.toLowerCase();if(wallItem(o))return 'Wall art';if(a.category==='Lights')return 'Lighting';if(/plant|monstera|vase|hibiscus/.test(n))return 'Plants';if(a.category==='Rugs'||softItem(o))return 'Soft furnishings';if(['Furniture','Storage','Kitchen'].includes(a.category))return 'Furniture';return 'Tabletop'}
+function toggleView(){R.snapshot();let r=state();r.depthView=r.depthView===false;bgCache.clear();save();R.refresh()}
+function setFinish(v){R.snapshot();state().wallFinish=v;bgCache.clear();save();R.refresh()}
+function setSide(col){R.snapshot();state().sideColor=col;bgCache.clear();save();R.refresh()}
+function roomFinishUI(){let dock=[button('Rooms',()=>go('housemap'),{icon:'⌂'}),button('Decor',()=>{R.category='NewDecor';filter='All';R.refresh()},{icon:'✦'}),button('Furniture',()=>{R.category=recommendedRoom[R.room];R.refresh()},{icon:'▤'}),button('Paint',()=>{R.category='Paint';R.refresh()},{icon:'◉'}),button('Finishes',()=>R.refresh(),{active:true,icon:'◇'})];
+ let t=finishes.map((v,i)=>{let b=button(v,()=>setFinish(v),{type:'pill',icon:['◇','▥','▦','✦','◡','✿'][i],active:(state().wallFinish||'Original')===v});b.classList.add('room24-finish');return b});
+ let lbl=document.createElement('span');lbl.className='traylabel';lbl.textContent='Side walls';t.push(lbl,...['#d8b2e8','#f2c5d7','#e8d2b7','#c1d7bd','#b8d8e6','#f8e8c5'].map(col=>{let b=button('',()=>setSide(col),{type:'swatch',aria:'Side wall colour '+col,active:state().sideColor===col});b.style.background=col;return b}),button('Original colours',()=>setSide(null),{icon:'↶'}),button(perspective()?'Flat room':'Dollhouse view',toggleView,{icon:'▣'}));
+ controls('My Cosy Home · Finishes',dock,t)
+}
+const refresh0=R.refresh.bind(R);
+R.refresh=function(...args){
+ if(this.category==='Finishes')roomFinishUI();else {
+ refresh0(...args);
+ if(this.category==='NewDecor'&&D.approvedCount){
+  let available=D.approvedItems.filter(a=>filter==='All'||groupOf(a)===filter||(filter==='Lighting'&&a.category==='Lights'));
+  $('tray').replaceChildren(...available.map(a=>decorTile(a.key)));
+  $('bb-sub').replaceChildren(...groups.map(n=>{let b=button(n,()=>{filter=n;R.refresh()},{active:filter===n});b.classList.add('room-filter');return b}));
+ }else if(!['Paint','Dress','Pets','People','Rooms'].includes(this.category)){
+  // Retain the theme presets and the original categories, but give furniture a consistent drag/tap editor.
+  for(let b of [...$('tray').children]){let n=b.getAttribute('aria-label'),d=[...defs.values()].find(v=>v.name===n&&ASSET_MANIFEST[v.key]);if(d&&!['People','Pets'].includes(d.cat))b.replaceWith(decorTile(d.key))}
+ }
+ const dock=$('dock');if(!Array.from(dock.children).some(b=>b.getAttribute('aria-label')==='Finishes'))dock.append(button('Finishes',()=>{R.category='Finishes';R.refresh()},{icon:'◇'}));
+ }
+ const bar=$('overlay').querySelector('.bb-tools');let o=this.selectedObj;
+ if(bar&&o&&!actor(o)){
+  for(let b of [...bar.children])if(['Turn','Layer'].includes(b.getAttribute('aria-label')))b.remove();
+  let dup=button('',()=>{if(R.list().length>=80)return;R.snapshot();let n={...o,id:objUid(),x:o.x+38,y:o.y+25};detach(n);if(wallItem(n))fitWall(n,sf(o),n.x,n.y);else fitFloor(n,n.x,n.y,false);R.list().push(n);R.selected=n.id;save();R.refresh()},{type:'tool',aria:'Duplicate'});dup.textContent='⧉';dup.title='Duplicate';bar.append(dup)
+ }
+ let p=document.createElement('div');p.className='room24-tools';
+ const action=(label,fn,active=false)=>button(label,fn,{active,aria:label});
+ if(o&&!actor(o)){
+  let label=document.createElement('span');label.textContent=sf(o)==='left'?'Left wall':sf(o)==='right'?'Right wall':sf(o)==='back'?'Back wall':sf(o)==='table'?'On furniture':sf(o)==='shelf'?'On shelf':'On floor';p.append(label);
+  if(wallItem(o)&&perspective()){for(let [s,n] of [['left','Left wall'],['back','Back wall'],['right','Right wall']])p.append(action(n,()=>{R.snapshot();fitWall(o,s,s==='left'?room()[0]/2:s==='right'?W-room()[0]/2:W/2,Math.max(420,o.y));save();R.refresh()},sf(o)===s))}
+  else if(furniture(o)&&perspective())for(let [s,n] of [['left','Turn left'],['front','Face front'],['right','Turn right']])p.append(action(n,()=>{R.snapshot();o.facing=s;o.manualFacing=true;syncAll();save();R.refresh()},(o.facing||'front')===s));
+  if((tabletop(o)||softItem(o))&&!wallItem(o)){p.append(action('On furniture',()=>{let q=R.list().filter(v=>v!==o&&supported(v)&&!v.parentId&&(!/bed|sofa|chair/i.test(name(v))||softItem(o))).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];if(!q){notice('Add a table, desk or shelf first.');return}R.snapshot();let top=surfaceTop(q)[0],at=project(geometry(q),q.x,top.y);attach(o,{parent:q,q:top},at);save();R.refresh()},!!o.parentId));if(o.parentId||sf(o)==='shelf')p.append(action('On floor',()=>{R.snapshot();fitFloor(o,o.x,815,false);save();R.refresh()}))}
+  if(defs.get(o.key)?.cat==='Lights'||/neon|lamp|light/i.test(name(o)))p.append(action(o.unlit?'Light on':'Light off',()=>{R.snapshot();o.unlit=!o.unlit;save();R.refresh()}));
+  if(!wallItem(o))p.append(action('Flip',()=>{R.snapshot();o.flip=!o.flip;save();R.refresh()}))
+ }else if(R.room!=='garden')p.append(action(perspective()?'Dollhouse view ✓':'Dollhouse view',toggleView,perspective()));
+ if(p.children.length)$('overlay').append(p)
+};
+const originalOpen=D.openApproved;D.openApproved=function(){filter='All';return originalOpen()};
+const originalPlace=D.place;D.place=function(key,p=null){let result=originalPlace(key,p);let o=R.selectedObj;if(o&&p){placeAt(o,{x:p.x,y:p.y+(wallItem(o)?objectHeight(o)*.4:0)});syncAll();save();R.refresh()}return result};
+const enter0=R.enter.bind(R);R.enter=function(){filter='All';enter0();syncAll()};
+window.BobaBay.room24={geometry,quad,makeObject,fitWall,fitFloor,findSupport,attach,syncAll,perspective,version:'Room 24'};
+if(E.scene===R)R.refresh();
+})();
