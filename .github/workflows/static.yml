@@ -46,6 +46,7 @@ jobs:
           assert 'B.plush29=' in patch, 'Plush Room 29 upgrade missing'
           assert 'B.world30=' in patch, 'World 30 upgrade missing'
           assert 'B.recovery31=' in patch, 'Recovery module missing'
+          assert 'B.potion32=' in patch, 'Potion Store 32 missing'
           assert base.count('</body></html>') == 1
           assert not re.search(r'</script', patch, re.I), 'Unexpected script closing tag'
           # The new collection is supplied as one file, not 76 separate uploads.
@@ -92,11 +93,13 @@ jobs:
             document.documentElement.dataset.bobaReady = 'yes';
             const decor = location.pathname.endsWith('/decor-studio-21.html') || new URLSearchParams(location.search).get('open') === 'decor';
             const suite = new URLSearchParams(location.search).get('open') === 'suite';
-            const direct = suite || decor || location.pathname.endsWith('/magic-workshop-19.html') || new URLSearchParams(location.search).get('open') === 'potions';
+            const nursery = new URLSearchParams(location.search).get('open') === 'nursery';
+            const direct = nursery || suite || decor || location.pathname.endsWith('/magic-workshop-19.html') || new URLSearchParams(location.search).get('open') === 'potions';
             const map = window.BobaBay.runtime.scenes.get('map');
             const enter = map.enter;
             let first = true;
             function openPotions(){
+              if(nursery){window.BobaBay.recovery31.openNursery();return;}
               if(suite){window.BobaBay.premium25.openSuite();return;}
               if(decor){window.BobaBay.decorStudio.open('bedroom');return;}
               window.BobaBay.cloud.mode = 'Potions';
@@ -116,7 +119,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 31')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 32')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -472,6 +475,37 @@ jobs:
               if(window.BAY_EMBED.capy===window.BAY_EMBED.capy_baby||window.BAY_EMBED.capy===window.BAY_EMBED.capy_cream)throw Error('Capybara variants not distinct');
               if(!window.BAY_EMBED.capy.startsWith('data:image/svg+xml'))throw Error('Low-resolution pet atlas still installed');
               document.documentElement.dataset.recovery31Test='passed';
+              // The repaired shop: real glitter and charms, independently selected bottle finishes,
+              // visible rendering changes, gifting to a friend, and reopening the saved potion.
+              const PS32=B.potion32,PSold=B.potion28;if(!PS32||PS32.ingredients.length!==33)throw Error('Complete ingredient collection missing');
+              PSold.shop.orders=true;PSold.shop.served=false;PSold.shop.guest=0;PSold.empty();PS32.selectShelf('Glitter');
+              E.hits=[];B.cloud.draw(E.ctx);
+              const glitterJar=E.hits.find(h=>h.id==='p28-jar-gold_glitter');
+              if(!glitterJar)throw Error('Glitter shelf is not interactive');
+              const gj={x:glitterJar.x+glitterJar.w/2,y:glitterJar.y+glitterJar.h/2},mixPt={x:864,y:526};
+              glitterJar.drag.start(gj);glitterJar.drag.move(mixPt,{moved:true});glitterJar.drag.end(mixPt,{moved:true});
+              if(!B.magic.lab.mix.includes('gold_glitter'))throw Error('Dragging glitter into liquid failed');
+              PS32.selectShelf('Charms');
+              E.hits=[];B.cloud.draw(E.ctx);
+              if(!document.querySelector('#tray [aria-label="Heart charms"]'))throw Error('Charms collection missing');
+              document.querySelector('#tray [aria-label="Heart charms"]').click();
+              if(!B.magic.lab.mix.includes('heart_charm'))throw Error('Charm was not added');
+              for(const id of PSold.order().need)PSold.add(id);
+              PSold.stir();PS32.openFinish();
+              PS32.setFinish('shape','heart');PS32.setFinish('seal','gold');PS32.setFinish('ribbon','lilac');PS32.setFinish('label','star');
+              const crafted=PSold.bottle();
+              if(!crafted||crafted.id!==PSold.order().id||crafted.finish.shape!=='heart'||crafted.finish.seal!=='gold'||crafted.finish.ribbon!=='lilac'||crafted.finish.label!=='star')throw Error('Custom bottle not saved');
+              if(!crafted.ingredients.includes('gold_glitter')||!crafted.ingredients.includes('heart_charm'))throw Error('Bottle lost mixed contents');
+              const potionCanvas=document.createElement('canvas');potionCanvas.width=240;potionCanvas.height=260;const pc=potionCanvas.getContext('2d');
+              PS32.drawBottle(pc,crafted,0,0,240,260);let decorated=pc.getImageData(0,0,240,260).data;
+              pc.clearRect(0,0,240,260);PS32.drawBottle(pc,{...crafted,ingredients:[],finish:{shape:'round',seal:'cork',ribbon:'none',label:'none'}},0,0,240,260);
+              let plain=pc.getImageData(0,0,240,260).data,pixelDelta=0;for(let i=0;i<plain.length;i+=4)if(Math.abs(plain[i]-decorated[i])+Math.abs(plain[i+1]-decorated[i+1])+Math.abs(plain[i+2]-decorated[i+2])+Math.abs(plain[i+3]-decorated[i+3])>45)pixelDelta++;
+              if(pixelDelta<1300)throw Error('Bottle shape and contents did not visibly change');
+              PS32.setFinish('ribbon','mint');if(crafted.finish.ribbon!=='mint')throw Error('Finishing a filled bottle failed');
+              E.hits=[];B.cloud.draw(E.ctx);if(!E.hits.some(h=>h.id==='p32-finish-shape'))throw Error('Finishing bench missing');
+              if(!PSold.give()||!PSold.shop.served)throw Error('Custom potion customer service failed');
+              B.go('map');RC.openPotions();if(!B.magic.lab.collection.some(q=>q.finish?.shape==='heart'&&q.finish.ribbon==='mint'))throw Error('Customized bottle did not persist');
+              document.documentElement.dataset.potion32Test='passed';
 
 
               document.documentElement.dataset.decorTest='passed';
@@ -482,7 +516,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 31 - Nursery access and consistent animal art')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 32 - Nursery recovery and complete potion crafting')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -530,6 +564,8 @@ jobs:
           assert 'data-plush29-test="passed"' in s, 'Plush Room 29 runtime checks did not complete'
           assert 'data-world30-test="passed"' in s, 'World 30 runtime checks did not complete'
           assert 'data-recovery31-test="passed"' in s, 'Recovery checks did not complete'
+          assert 'data-potion32-test="passed"' in s, 'Potion Store 32 checks did not complete'
+          print('Real browser: drag glitter, add charms, custom bottle pixels, finishing, customer orders and persistence passed.')
           print('Real browser: map nursery and potion entrances, nursery care and clean animal sprite decoding passed.')
           print('Real browser: direct play, held props, seating, cupboards and moving friends between rooms passed.')
           print('Real browser: furnished plush room, 16 decoded plush artworks, touchable placement and saved-room isolation passed.')
