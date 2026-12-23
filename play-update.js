@@ -349,6 +349,15 @@ const ingredients=[
  ['star_charm','Star charms','#ffe29a','star'],['heart_charm','Heart charms','#f29bc0','heart'],['moon_charm','Moon charms','#e7c4f5','moon'],['crystal_charm','Crystal gems','#a9d3ef','crystal'],['flower_charm','Blossom charms','#f1b9d3','flower'],['pearl_charm','Pearl beads','#fff0dc','pearl'],
  ['rosewater','Rose water','#f3b2cc','drop'],['blueberry','Blueberry syrup','#aaa6e6','drop'],['coconut','Coconut milk','#fff1d9','drop'],['peach','Peach nectar','#ffc4a0','honey'],['stardust','Fairy dust','#f5e4ae','glitter'],['jelly','Rainbow jelly','#d7b9eb','rainbow'],['bubbles','Magic bubbles','#c1e8ea','bubble']
 ].map(([id,name,color,shape])=>({id,name,color,shape,key:'magic_ingredient_'+id}));
+/* MAGIC ART 44 — the user's original 30 bottle designs and 20 ingredient illustrations. */
+const supplied44=window.__bbMagic44Pack?.items||[];
+const addOn44=[
+ ['stardust','Stardust','#f5cd75','glitter'],['fairy_glitter','Fairy glitter','#b6afea','glitter'],['dragon_tears','Dragon tears','#7bcdf4','drop'],['moon_shards','Moon shards','#f7d197','moon'],['crystal_shards','Crystal shards','#b99bed','crystal'],
+ ['butterfly_wings','Butterfly wings','#c7a9ef','butterfly'],['enchanted_petals','Enchanted petals','#ef9bc8','flower'],['cloud_essence','Cloud essence','#cbd5f8','cloud'],['rainbow_bubbles','Rainbow bubbles','#9fddec','bubble'],['honey_nectar','Honey nectar','#f5b85b','honey'],
+ ['phoenix_feather','Phoenix feather','#8dd4f4','leaf'],['glow_mushrooms','Glow mushrooms','#c6a9e7','flower'],['frost_crystals','Frost crystals','#82c7f1','crystal'],['love_crystals','Love crystals','#f69bc6','heart'],['forest_essence','Forest essence','#9bc47b','leaf'],
+ ['mermaid_pearls','Mermaid pearls','#c6d9ed','pearl'],['galaxy_swirl','Galaxy swirl','#8b77d7','rainbow'],['wish_fragments','Wish fragments','#c4b4ef','crystal'],['firefly_lights','Firefly lights','#f4db88','glitter'],['sunburst_bloom','Sunburst bloom','#f2abbe','flower']
+];
+for(let i=0;i<addOn44.length;i++){let [id,name,color,shape]=addOn44[i];ingredients.push({id:'art44_'+id,name,color,shape,key:'magic43_addon_'+String(i+1).padStart(2,'0'),supplied44:true})}
 const recipes=[
  {id:'calm',name:'Calm Cloud',subtitle:'Potion',color:'#c5b1f4',icon:'cloud',need:['cloud','lavender','glitter'],effect:'cloud'},
  {id:'friends',name:'Friendship',subtitle:'Fizz',color:'#f6a0d1',icon:'heart',need:['hearts','pearls','rainbow','stars'],effect:'heart'},
@@ -388,7 +397,7 @@ function jarArt(i){
  body+='</g><path d="M32 68 Q17 84 24 109" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".76"/><ellipse cx="70" cy="132" rx="43" ry="4" fill="#fff" opacity=".42"/><rect x="41" y="20" width="58" height="17" rx="6" fill="#edd0f6" stroke="#9665aa" stroke-width="2.6"/><path d="M45 8 H95 L91 25 H49Z" fill="url(#cork)" stroke="#a7734e" stroke-width="2.5"/><path d="M47 12Q68 18 93 12" fill="none" stroke="#fff0c9" stroke-width="3"/><path d="M97 26Q114 29 109 45" fill="none" stroke="#c39a63" stroke-width="3"/><g transform="translate(111 47) rotate(15)"><rect x="-16" y="-13" width="33" height="27" rx="7" fill="#fff7e4" stroke="#d5a579" stroke-width="2"/>'+iconShape(i.shape,0,1,.48,i.color,'#b47ab4')+'</g>';
  return body;
 }
-for(let i of ingredients)svgAsset(i.key,jarArt(i));
+for(let i of ingredients)if(!i.supplied44)svgAsset(i.key,jarArt(i));
 function bottleArt(r){
  let body='<defs><linearGradient id="elixir" x2=".7" y2="1"><stop stop-color="#fff3ff"/><stop offset=".38" stop-color="'+r.color+'"/><stop offset="1" stop-color="#9c70c8"/></linearGradient><radialGradient id="shine"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>';
  body+='<ellipse cx="70" cy="143" rx="51" ry="6" fill="#63418a24"/><path d="M48 28 H92 V50 C119 56 135 83 125 116 Q114 140 70 141 Q26 140 15 116 C5 83 21 56 48 50 Z" fill="url(#elixir)" stroke="#9760b5" stroke-width="4"/><ellipse cx="70" cy="113" rx="44" ry="21" fill="#fff0ff" opacity=".15"/>';
@@ -398,6 +407,13 @@ function bottleArt(r){
  return body
 }
 for(let r of allRecipes)svgAsset(r.key,bottleArt(r));
+const map44={calm:1,friends:2,brave:3,sleepy:4,rainbow:12,spa:29,strawberry:10,moonbeam:4,ocean:23,blossom:19,sunshine:9,garden:14,free:16};
+const bottleKey44=n=>'magic43_bottle_'+String(n).padStart(2,'0');
+const legacy44={glitter:2,stars:1,cloud:8,moon:4,hearts:14,rainbow:9,pearls:16,sleep:4,foam:9,crystal:5,confetti:2,lavender:8,honey:10,mint:15,flowers:7,gold_glitter:1,silver_glitter:13,lilac_glitter:2,aqua_glitter:3,rainbow_glitter:2,star_charm:1,heart_charm:14,moon_charm:4,crystal_charm:5,flower_charm:7,pearl_charm:16,rosewater:7,blueberry:17,coconut:8,peach:10,stardust:1,jelly:9,bubbles:9};
+function load44(key,art){if(!art)return;ASSET_MANIFEST[key]={file:key+'.webp',size:art.size};BAY_EMBED[key]=art.url;E.images.delete(key)}
+for(let art of supplied44)load44(art.key,art);
+for(let r of allRecipes)load44(r.key,supplied44.find(a=>a.key===bottleKey44(map44[r.id]||16)));
+for(let [id,n] of Object.entries(legacy44))load44('magic_ingredient_'+id,supplied44.find(a=>a.key==='magic43_addon_'+String(n).padStart(2,'0')));
 svgAsset('magic_spoon','<path d="M45 126 L97 24" stroke="#af8062" stroke-width="16" stroke-linecap="round"/><path d="M45 124L97 24" stroke="#ffd89b" stroke-width="10" stroke-linecap="round"/><ellipse cx="42" cy="118" rx="23" ry="16" transform="rotate(-48 42 118)" fill="#dba575" stroke="#986644" stroke-width="3"/>'+iconShape('star',99,23,1.25,'#ffd674','#c99a56'));
 svgAsset('magic_undo','<path d="M37 41 Q22 45 18 65 L18 95 Q36 56 72 63 Q103 68 94 101" stroke="#9e69c9" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M18 95 L4 67 L42 75Z" fill="#9e69c9"/>',140,150);
 svgAsset('magic_clear','<rect x="35" y="44" width="70" height="87" rx="13" fill="#e2c7f6" stroke="#a778c2" stroke-width="4"/><rect x="25" y="28" width="90" height="19" rx="8" fill="#f6dbf4" stroke="#a778c2" stroke-width="4"/><path d="M57 26V16H83V26" stroke="#a778c2" stroke-width="6" fill="none"/><path d="M54 69V108M70 69V108M86 69V108" stroke="#a778c2" stroke-width="5" stroke-linecap="round"/>');
@@ -1650,17 +1666,29 @@ const shop={orders:st.orders!==false,guest:clamp(Number(st.guest)||0,0,friends.l
 const visitor=()=>friends[shop.guest],order=()=>recipe(visitor()[2]);
 /* POTION STORE 32 — liquid, sparkle and bottle finishing are independent, persistent choices. */
 const finishOptions={shape:[['round','Round bottle'],['heart','Heart bottle'],['star','Star bottle'],['moon','Moon bottle'],['gem','Crystal bottle']],seal:[['cork','Cork'],['gold','Gold cap'],['pink','Pink cap'],['lilac','Lilac cap'],['mint','Mint cap']],ribbon:[['none','No ribbon'],['pink','Pink bow'],['lilac','Lilac bow'],['mint','Mint bow'],['gold','Gold bow']],label:[['recipe','Recipe label'],['heart','Heart label'],['star','Star label'],['moon','Moon label'],['flower','Flower label'],['none','No label']]};
-const initFinish={shape:'round',seal:'cork',ribbon:'none',label:'recipe'};
+const initFinish={shape:'round',seal:'cork',ribbon:'none',label:'recipe',art:'auto'};
+const designs44=(window.__bbMagic44Pack?.items||[]).filter(a=>a.category==='bottle'),designMap44=new Map(designs44.map(a=>[a.key,a]));
+const recipeArt44={calm:1,friends:2,brave:3,sleepy:4,rainbow:12,spa:29,strawberry:10,moonbeam:4,ocean:23,blossom:19,sunshine:9,garden:14,free:16};
+const artKey44=q=>{let a=q?.finish?.art;if(a==='auto')a='magic43_bottle_'+String(recipeArt44[q?.id]||16).padStart(2,'0');return designMap44.has(a)?a:null};
 const draft={...initFinish,...(st.finish||{})};let shelf='All',finTab='shape',editIndex=-1,spinPhase=0,spoonPoint=null;
 let zoom40=1,focus40='pot';const zoomed40=()=>zoom40>1.12;
 const colors={pink:'#efabc9',lilac:'#c6a9e7',mint:'#b1d9c8',gold:'#f5d18b',cork:'#d8ad79',none:'#fff0de'};
-const glitter=i=>/glitter|dust|sparkle|confetti/.test(i.id);
-const charm=i=>/charm|stars|hearts|pearls|crystal/.test(i.id)&&!glitter(i);
-const shelfItems=()=>M.ingredients.filter(i=>shelf==='All'||(shelf==='Glitter'?glitter(i):shelf==='Charms'?charm(i):!glitter(i)&&!charm(i)));
+const glitter=i=>/glitter|dust|sparkle|confetti/.test(i.id)||i.shape==='glitter';
+const charm=i=>!glitter(i)&&(/charm|stars|hearts|pearls|crystal/.test(i.id)||i.supplied44&&['moon','heart','flower','pearl','crystal','butterfly','leaf'].includes(i.shape));
+const shelfItems=()=>M.ingredients.filter(i=>shelf==='All'||(shelf==='Magic add-ons'?i.supplied44:shelf==='Glitter'?glitter(i):shelf==='Charms'?charm(i):!glitter(i)&&!charm(i)));
 function saveFinish(){saveData.magicWorkshop.collection=L.collection.slice(-18);store()}
-function setFinish(k,v){if(!finishOptions[k]?.some(q=>q[0]===v))return false;draft[k]=v;
- if(editIndex>=0&&L.collection[editIndex]&&!L.mix.length){L.collection[editIndex].finish={...initFinish,...L.collection[editIndex].finish,[k]:v}}
+function setFinish(k,v){if(!finishOptions[k]?.some(q=>q[0]===v))return false;draft[k]=v;draft.art='custom';
+ if(editIndex>=0&&L.collection[editIndex]&&!L.mix.length){L.collection[editIndex].finish={...initFinish,...L.collection[editIndex].finish,[k]:v,art:'custom'}}
  saveFinish();S.refresh();return true
+}
+function chooseDesign44(k){
+ if(k!=='auto'&&k!=='custom'&&!designMap44.has(k))return false;
+ draft.art=k;shop.tab='Bottle designs';setZoom40(Math.max(1.7,zoom40),'bottle');
+ if(editIndex>=0&&!L.mix.length&&L.collection[editIndex])L.collection[editIndex].finish={...initFinish,...L.collection[editIndex].finish,art:k};
+ saveFinish();S.refresh();return true
+}
+function openDesign44(i=-1){
+ editIndex=i;if(i>=0&&L.collection[i])Object.assign(draft,initFinish,L.collection[i].finish||{});shop.tab='Bottle designs';setZoom40(Math.max(1.7,zoom40),'bottle');S.refresh()
 }
 function openFinish(i=-1){if(zoomed40())focus40='bottle';editIndex=i;if(i>=0&&L.collection[i])Object.assign(draft,initFinish,L.collection[i].finish||{});shop.tab='Finish';S.refresh()}
 function bottleShape(k){
@@ -1688,6 +1716,19 @@ function vivid41(col){
 }
 function drawBottle(c,q,x,y,w,h){
  if(!q)return;
+ let art44=artKey44(q);
+ if(art44){
+  let im=E.load(art44);if(im.complete&&im.naturalWidth){
+   let scale=Math.min(w*.98/im.naturalWidth,h*.98/im.naturalHeight),iw=im.naturalWidth*scale,ih=im.naturalHeight*scale,left=x+(w-iw)/2,top=y+(h-ih)/2;
+   c.save();c.drawImage(im,left,top,iw,ih);
+   if(!q.empty){
+    let mix=(q.ingredients||[]).map(k=>lookup.get(k)).filter(Boolean).filter(k=>k.supplied44||glitter(k)||charm(k));
+    for(let i=0;i<Math.min(9,mix.length*2);i++){let item=mix[i%mix.length],xx=left+iw*(.35+(i*17%31)/100),yy=top+ih*(.61+(i*13%17)/100),sz=Math.max(1.4,Math.min(iw,ih)*(.019+i%3*.006));c.save();c.globalAlpha=.83;glyph(c,item.shape==='glitter'?'star':item.shape,xx,yy,sz,item.color);c.restore()}
+    if(mix.length){let t=E.quiet?0:E.time*.001;for(let i=0;i<2;i++){c.globalAlpha=.7+.15*Math.sin(t+i);sparkle(c,left+iw*(i?.86:.14),top+ih*(i?.35:.66),Math.max(2,iw*.026),'#fff7c1')}}
+   }
+   c.restore();return
+  }
+ }
  let f={...initFinish,...(q.finish||{})},col=vivid41(q.color||samples41[f.shape]||'#bd96e4'),sc=Math.min(w/195,h/225),ingredients=q.ingredients||[],body=new Path2D(bottleShape(f.shape)),bits=ingredients.filter(k=>lookup.has(k));
  let t=E.quiet?0:E.time*.00065,metal='#d6ad71',darkMetal='#ac8058';
  c.save();c.translate(x+w/2,y+h*.54);c.scale(sc,sc);
@@ -1744,7 +1785,7 @@ function drawBottle(c,q,x,y,w,h){
  c.restore()
 }
 const thumbs41=new Map();
-function thumb41(q,stable=null){
+function thumb41(q,stable=null){let a=artKey44(q);if(a&&!stable)return a;
  let sig=JSON.stringify([q.id,q.color,q.ingredients,q.finish,!!q.empty]),h=2166136261;
  for(let i=0;i<sig.length;i++)h=Math.imul(h^sig.charCodeAt(i),16777619);
  let key=stable||'p41_saved_'+(h>>>0).toString(36);
@@ -1758,7 +1799,7 @@ function pedestal41(c,x,y,w,h){rounded(c,x,y,w,h,23,grad(c,x,y,0,h,['#a58bbb','#
 const preview41={x:1090,y:413,w:207,h:285};
 function finishArt(k,v){
  let id='p32_'+k+'_'+v,co=colors[v]||'#d3b4e6',body='';
- if(k==='shape')return thumb41(sample41(v),id);
+ if(k==='shape'){let n=({round:1,heart:2,star:3,moon:4,gem:6})[v],a=designMap44.get('magic43_bottle_'+String(n).padStart(2,'0'));if(a){ASSET_MANIFEST[id]={file:id+'.webp',size:a.size};BAY_EMBED[id]=a.url;E.images.delete(id);return id}return thumb41(sample41(v),id)}
  else if(k==='seal')body='<rect x="-34" y="-24" width="68" height="48" rx="10" fill="'+co+'" stroke="#af8aa3" stroke-width="3"/><path d="M-24 -15Q0 -24 25 -15" fill="none" stroke="#fff5e9" stroke-width="6" stroke-linecap="round"/>';
  else if(k==='ribbon')body=v==='none'?'<path d="M-28 -28L28 28M28 -28L-28 28" stroke="#bc94b7" stroke-width="8" stroke-linecap="round"/>':'<path d="M-4 -6Q-55 -47 -55 -6Q-53 26 -4 5M4 -6Q55 -47 55 -6Q53 26 4 5" fill="'+co+'" stroke="#af8aa3" stroke-width="3"/><circle r="9" fill="#fff0e9" stroke="#af8aa3" stroke-width="3"/>';
  else{let mark=v==='heart'?'♥':v==='star'?'★':v==='moon'?'☾':v==='flower'?'✿':v==='none'?'×':'♡';body='<circle r="45" fill="#fff6e9" stroke="#d2b2cb" stroke-width="3"/><text x="0" y="18" font-family="sans-serif" font-size="54" text-anchor="middle" fill="#b589c1">'+mark+'</text>'}
@@ -1768,7 +1809,7 @@ for(let [k,options] of Object.entries(finishOptions))for(let [v] of options)fini
 
 function store(){saveData.potionShop={orders:shop.orders,guest:shop.guest,served:shop.served,finish:{...draft}};save()}
 function toggle(){shop.orders=!shop.orders;if(shop.orders&&!L.mix.length)M.chooseRecipe(order().id);store();S.refresh()}
-function next(){setZoom40(1);editIndex=-1;shop.guest=(shop.guest+1)%friends.length;shop.served=false;shop.arrive=E.time;shop.delivery=null;shop.fx=null;if(shop.orders)M.chooseRecipe(order().id);store();S.refresh()}
+function next(){setZoom40(1);editIndex=-1;draft.art='auto';shop.guest=(shop.guest+1)%friends.length;shop.served=false;shop.arrive=E.time;shop.delivery=null;shop.fx=null;if(shop.orders)M.chooseRecipe(order().id);store();S.refresh()}
 function select(id){M.chooseRecipe(id);shop.tab='Ingredients';S.refresh()}
 function add(k,p){if(zoomed40())focus40='pot';editIndex=-1;let n=L.mix.length;M.addIngredient(k,p);if(L.mix.length!==n)shop.pour={id:k,at:E.time,p:p||{x:490,y:350}};return L.mix.length!==n}
 function stir(){M.stir();if(L.mix.length)shop.stirAt=E.time}
@@ -1798,8 +1839,8 @@ S.refresh=function(){
  let d=[a('Cloud Cove','☁',()=>this.switch('Islands')),a('Orders','♡',toggle,shop.orders)];
  if(shop.orders)d.push(a(shop.served?'Next friend':'Give potion','♡',shop.served?next:()=>give()));
  let z=a(zoomed40()?'Back to shop':'Close-up','⊕',()=>{setZoom40(zoomed40()?1:1.9,shop.tab==='Finish'||shop.tab==='Bottles'?'bottle':'pot');S.refresh()},zoomed40());z.dataset.magic40zoom='1';d.push(z);
- d.push(...['Ingredients','Glitter','Charms','Recipes','Finish','Bottles'].map((k,i)=>a(k,['✿','✧','♡','▤','♧','▣'][i],()=>{shop.tab=k;if(['Ingredients','Glitter','Charms'].includes(k)){shelf=k==='Ingredients'?'All':k;shop.page=0}if(k==='Finish')openFinish(!L.mix.length?L.selected:-1);else this.refresh()},shop.tab===k)),a('Stir','↻',stir),a('Bottle it','♧',bottle),a('Undo','↶',()=>M.undo()),a('New mix','＋',empty));
- let t=shop.tab==='Recipes'?[free,...M.recipes].map(r=>itemTile(r.name+(r.subtitle?' '+r.subtitle:''),r.key,()=>select(r.id))):shop.tab==='Bottles'?L.collection.map((q,i)=>itemTile(recipe(q.id).name,thumb41(q),()=>{M.replay(i);setZoom40(1.7,'bottle');openFinish(i)},p=>{if(toFriend(p))give(i)})):shop.tab==='Finish'?[...Object.keys(finishOptions).map(k=>a(({shape:'Shape',seal:'Cap',ribbon:'Bow',label:'Label'})[k],'',()=>{finTab=k;this.refresh()},finTab===k)),...finishOptions[finTab].map(([v,n])=>{let k='p32_'+finTab+'_'+v,b=itemTile(n,k,()=>setFinish(finTab,v),p=>{if(inBottle40(p))setFinish(finTab,v)});if(draft[finTab]===v)b.setAttribute('aria-pressed','true');return b})]:shelfItems().map(i=>itemTile(i.name,i.key,()=>add(i.id),p=>{if(inPot(p))add(i.id,p)}));
+ d.push(...['Ingredients','Magic add-ons','Glitter','Charms','Bottle designs','Recipes','Finish','Bottles'].map((k,i)=>a(k,['✿','✦','✧','♡','♧','▤','♡','▣'][i],()=>{shop.tab=k;if(['Ingredients','Magic add-ons','Glitter','Charms'].includes(k)){shelf=k==='Ingredients'?'All':k;shop.page=0;if(zoomed40())focus40='pot'}if(k==='Finish')openFinish(!L.mix.length?L.selected:-1);else if(k==='Bottle designs')openDesign44(L.mix.length?-1:editIndex);else this.refresh()},shop.tab===k)),a('Stir','↻',stir),a('Bottle it','♧',bottle),a('Undo','↶',()=>M.undo()),a('New mix','＋',empty));
+ let t=shop.tab==='Bottle designs'?[a('Automatic design','✦',()=>chooseDesign44('auto'),draft.art==='auto'),...designs44.map(d=>{let b=itemTile(d.name,d.key,()=>chooseDesign44(d.key),p=>{if(inBottle40(p))chooseDesign44(d.key)});b.dataset.magic44Design=d.key;if(draft.art===d.key)b.setAttribute('aria-pressed','true');return b}),a('Custom glass','♡',()=>{chooseDesign44('custom');openFinish(editIndex)})]:shop.tab==='Recipes'?[free,...M.recipes].map(r=>itemTile(r.name+(r.subtitle?' '+r.subtitle:''),r.key,()=>select(r.id))):shop.tab==='Bottles'?L.collection.map((q,i)=>itemTile(recipe(q.id).name,thumb41(q),()=>{M.replay(i);setZoom40(1.7,'bottle');openFinish(i)},p=>{if(toFriend(p))give(i)})):shop.tab==='Finish'?[...Object.keys(finishOptions).map(k=>a(({shape:'Shape',seal:'Cap',ribbon:'Bow',label:'Label'})[k],'',()=>{finTab=k;this.refresh()},finTab===k)),...finishOptions[finTab].map(([v,n])=>{let k='p32_'+finTab+'_'+v,b=itemTile(n,k,()=>setFinish(finTab,v),p=>{if(inBottle40(p))setFinish(finTab,v)});if(draft[finTab]===v)b.setAttribute('aria-pressed','true');return b})]:shelfItems().map(i=>itemTile(i.name,i.key,()=>add(i.id),p=>{if(inPot(p))add(i.id,p)}));
  controls('Magic Potions',d,t);
 };
 S.switch=function(k){if(k!=='Potions')setZoom40(1);if(k==='Potions'&&shop.orders&&!L.mix.length&&!shop.served)M.chooseRecipe(order().id);return prior.switch(k)};
@@ -1867,7 +1908,7 @@ function drawOutput(c){
  rounded(c,1090,413,207,285,24,'#fff5ed','#d6b4cc',3);pedestal41(c,1100,423,187,216);
  bottleImg(preview||{id:'free',color:samples41[draft.shape],empty:true,finish:draft},1100,424,187,210);
  rounded(c,1100,646,187,43,17,'#ead2e9','#b98ec1',2);txt(c,L.mix.length?'Bottle it':q?'My bottle':'Choose bottle',1194,668,20);
- E.hit('p28-bottle',1090,413,207,285,()=>{if(L.mix.length)bottle();else{setZoom40(1.7,'bottle');openFinish(q?L.selected:-1)}},{start:p=>{if(q)shop.drag={key:thumb41(q),p,kind:'bottle'}},move:(p,a)=>{if(a.moved&&q)shop.drag={key:thumb41(q),p,kind:'bottle'}},end:(p,a)=>{shop.drag=null;if(a.moved&&toFriend(p))give()},cancel:()=>{shop.drag=null}});
+ E.hit('p28-bottle',1090,413,207,285,()=>{if(L.mix.length)bottle();else{setZoom40(1.7,'bottle');openDesign44(q?L.selected:-1)}},{start:p=>{if(q)shop.drag={key:thumb41(q),p,kind:'bottle'}},move:(p,a)=>{if(a.moved&&q)shop.drag={key:thumb41(q),p,kind:'bottle'}},end:(p,a)=>{shop.drag=null;if(a.moved&&toFriend(p))give()},cancel:()=>{shop.drag=null}});
 }
 function finishingBench(c){
  // Visible workbench below the mixing pot: pick a shape, seal, bow or label without leaving the store.
@@ -1900,10 +1941,10 @@ function panel40(c){
   rounded(c,746,770,174,48,21,'#fff7eb','#d1a9ce',2);txt(c,'Stir',833,794,23);E.hit('magic40-stir',746,770,174,48,stir);
   rounded(c,942,770,174,48,21,'#ead1ef','#c49acb',2);txt(c,'Bottle it',1029,794,23);E.hit('magic40-fill',942,770,174,48,()=>{if(L.mix.length)bottle();else{focus40='bottle'}});
  }else{
-  let q=L.mix.length?{id:M.recognized().id,color:potionColor(),ingredients:L.mix,finish:draft}:M.selectedPotion()||{id:'free',color:'#e6d3ed',empty:true,finish:draft};
+  let q=L.mix.length?{id:M.recognized().id,color:potionColor(),ingredients:L.mix,finish:draft}:editIndex>=0?M.selectedPotion()||{id:'free',color:'#e6d3ed',empty:true,finish:draft}:{id:'free',color:'#e6d3ed',empty:true,finish:draft};
   pedestal41(c,665,205,538,538);let hh=Math.min(510,346+zoom40*56),ww=hh*.94;drawBottle(c,q,cx-ww/2,473-hh/2,ww,hh);
-  E.hit('magic40-bottle',650,218,566,510,()=>openFinish(L.mix.length?-1:L.selected),{start:()=>{},move:()=>{},end:(p,a)=>{if(a.moved&&toFriend(p))give()}});
-  rounded(c,680,770,178,48,21,'#fff7eb','#d1a9ce',2);txt(c,'Decorate',769,794,22);E.hit('magic40-decorate',680,770,178,48,()=>openFinish(L.mix.length?-1:L.selected));
+  E.hit('magic40-bottle',650,218,566,510,()=>openDesign44(L.mix.length?-1:editIndex),{start:()=>{},move:()=>{},end:(p,a)=>{if(a.moved&&toFriend(p))give()}});
+  rounded(c,680,770,178,48,21,'#fff7eb','#d1a9ce',2);txt(c,'Designs',769,794,22);E.hit('magic40-decorate',680,770,178,48,()=>openDesign44(L.mix.length?-1:editIndex));
   rounded(c,875,770,310,48,21,'#ead1ef','#c49acb',2);txt(c,L.mix.length?'Bottle it':shop.orders?'Give potion':'Back to shop',1030,794,22);E.hit('magic40-complete',875,770,310,48,()=>{if(L.mix.length)bottle();else if(shop.orders)give();else setZoom40(1)});
  }
  for(let [i,k] of ['pot','bottle'].entries()){let xx=650+i*70;rounded(c,xx,146,63,34,14,focus40===k?'#e8c9ec':'#fff7ef','#d5b0cf',1.5);txt(c,k==='pot'?'Mix':'Bottle',xx+31.5,163,14);E.hit('magic40-focus-'+k,xx,140,63,44,()=>{focus40=k})}
@@ -1927,6 +1968,7 @@ B.potion28={shop,visitors:friends,order,next,toggle,select,add,stir,bottle,give,
 B.potion32={finishOptions,draft,setFinish,openFinish,drawBottle,ingredients:M.ingredients,shop,selectShelf:k=>{shelf=k;shop.tab=k==='All'?'Ingredients':k;shop.page=0;S.refresh()}};
 B.magic40={setZoom:setZoom40,get zoom(){return zoom40},get focus(){return focus40},drawBottle,inPot,version:'Magic 40'};
 B.bottles41={thumb:thumb41,sample:sample41,preview:preview41};
+B.magic44={designs:designs44,addOns:M.ingredients.filter(i=>i.supplied44),chooseDesign:chooseDesign44,openDesign:openDesign44,artKey:artKey44,version:'Magic 44'};
 if(E.scene===S&&S.mode==='Potions')S.refresh();
 })();
 

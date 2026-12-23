@@ -87,6 +87,14 @@ jobs:
               assert a['url'].startswith('data:image/webp;base64,')
               payload=base64.b64decode(a['url'].split(',',1)[1], validate=True)
               assert payload[:4]==b'RIFF' and payload[8:12]==b'WEBP'
+          magic44=json.loads(Path('magic-art44.json').read_text(encoding='utf-8'))
+          assert magic44['version']==43 and len(magic44['items'])==50
+          assert sum(q['category']=='bottle' for q in magic44['items'])==30
+          assert sum(q['category']=='ingredient' for q in magic44['items'])==20
+          for q in magic44['items']:
+              payload=base64.b64decode(q['url'].split(',',1)[1],validate=True)
+              assert payload[:4]==b'RIFF' and payload[8:12]==b'WEBP'
+          patch = 'window.__bbMagic44Pack='+json.dumps(magic44,separators=(',',':'))+';\n'+patch
           patch += '\n'+Path('art34-game.js').read_text(encoding='utf-8')
           assert 'B.art34=' in patch
           assert 'B.cafe37=' in patch, 'Close-up cafe workbench missing'
@@ -95,6 +103,7 @@ jobs:
           assert 'B.home36=' in patch, 'Cloud Cove navigation missing'
           assert 'B.landscape39=' in patch, 'Landscape layout missing'
           assert 'B.magic40=' in patch, 'Magic shop close-up missing'
+          assert 'B.magic44=' in patch, 'Supplied potion art missing'
           assert 'B.home41=' in patch and 'B.bottles41=' in patch and 'B.bakery41=' in patch, 'Quality fixes missing'
           patch = 'window.__bbBundledArt33='+json.dumps(art33,separators=(',',':'))+';window.__bbBundledArt34='+json.dumps({'version':34,'items':art34},separators=(',',':'))+';\n'+patch
           print('Bundled 424 approved furniture, animal and bakery sprites.')
@@ -145,7 +154,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 43')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 44')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -514,7 +523,7 @@ jobs:
               document.documentElement.dataset.recovery31Test='passed';
               // The repaired shop: real glitter and charms, independently selected bottle finishes,
               // visible rendering changes, gifting to a friend, and reopening the saved potion.
-              const PS32=B.potion32,PSold=B.potion28;if(!PS32||PS32.ingredients.length!==33)throw Error('Complete ingredient collection missing');
+              const PS32=B.potion32,PSold=B.potion28;if(!PS32||PS32.ingredients.length!==53)throw Error('Complete ingredient collection missing');
               PSold.shop.orders=true;PSold.shop.served=false;PSold.shop.guest=0;PSold.empty();PS32.selectShelf('Glitter');
               E.hits=[];B.cloud.draw(E.ctx);
               const glitterJar=E.hits.find(h=>h.id==='p28-jar-gold_glitter');
@@ -716,6 +725,28 @@ jobs:
               SP.selectPet('cat');E.hits=[];B.cloud.draw(E.ctx);if(SP.currentArt!=='approved33_t_01_03'||SP.renderedKeys.some(k=>!SP.raster(k)))throw Error('Kitten still using vector artwork');
               document.documentElement.dataset.spa43Test='passed';
 
+              // Exact artwork, all 50 assets, draggable new add-ons, and saved illustrated bottles.
+              B.recovery31.openPotions();
+              const A44=B.magic44,MP44=B.potion28,F44=B.potion32;
+              if(!A44||A44.designs.length!==30||A44.addOns.length!==20)throw Error('Approved magic artwork collection incomplete');
+              const images44=await Promise.all(window.__bbMagic44Pack.items.map(a=>new Promise(resolve=>{let im=new Image();im.onload=()=>resolve(im.naturalWidth===a.size[0]&&im.naturalHeight===a.size[1]);im.onerror=()=>resolve(false);im.src=BAY_EMBED[a.key]})));
+              if(!images44.every(Boolean))throw Error('A supplied magic illustration failed to decode');
+              MP44.shop.orders=true;MP44.shop.served=false;MP44.empty();F44.selectShelf('Magic add-ons');E.hits=[];B.cloud.draw(E.ctx);
+              const add44=E.hits.find(q=>q.id==='p28-jar-art44_stardust');
+              if(!add44)throw Error('New add-on shelf inaccessible');
+              add44.drag.start({x:add44.x+30,y:add44.y+30});add44.drag.move({x:864,y:526},{moved:true});add44.drag.end({x:864,y:526},{moved:true});
+              if(!B.magic.lab.mix.includes('art44_stardust'))throw Error('Supplied add-on did not enter potion');
+              MP44.add('art44_dragon_tears');A44.openDesign();
+              if(document.querySelectorAll('#tray [data-magic44-design]').length!==30)throw Error('Bottle design catalogue inaccessible');
+              document.querySelector('#tray [data-magic44-design="magic43_bottle_02"]').click();
+              const made44=MP44.bottle();
+              if(!made44||A44.artKey(made44)!=='magic43_bottle_02'||!made44.ingredients.includes('art44_dragon_tears'))throw Error('Selected illustration or ingredient not retained');
+              E.hits=[];B.cloud.draw(E.ctx);
+              if(!MP44.give())throw Error('Could not serve supplied illustrated potion');
+              B.go('map');B.recovery31.openPotions();
+              if(!B.magic.lab.collection.some(q=>q.finish?.art==='magic43_bottle_02'&&q.ingredients.includes('art44_stardust')))throw Error('New potion artwork or ingredients not saved');
+              document.documentElement.dataset.magic44Test='passed';
+
 
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
@@ -775,7 +806,7 @@ jobs:
           (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
 
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 43 - Illustrated pet spa, new outfits and empty tables')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 44 - 30 illustrated magic bottles and 20 magical add-ons')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -833,6 +864,7 @@ jobs:
           assert 'data-quality41-test="passed"' in s, 'Empty tables, removal and whole pastry checks did not complete'
           assert 'data-dressing42-test="passed"' in s, 'New dressing collection checks did not complete'
           assert 'data-spa43-test="passed"' in s, 'Illustrated pet spa checks did not complete'
+          assert 'data-magic44-test="passed"' in s, 'Supplied potion artwork checks did not complete'
           print('Real browser: raster pet spa, bathing, grooming, costume selection and outfit persistence passed.')
           assert 'data-home36-test="passed"' in s, 'Cloud Cove navigation checks did not complete'
           print('Real browser: 424 supplied artwork images, automatic furniture, nursery pets, independent icing and customer service passed.')
