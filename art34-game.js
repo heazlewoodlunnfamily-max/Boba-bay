@@ -521,7 +521,7 @@ const css=document.createElement('style');css.id='bb-quality45-theme';css.textCo
 '#app.bb-quality45.bb-landscape39 #dock button{height:44px!important;min-height:44px!important;padding:5px 10px!important}'+
 '@media(min-width:1200px){#app.bb-quality45.bb-landscape39 #tray .tile{width:107px!important;min-width:107px!important;max-width:107px!important}#app.bb-quality45.bb-landscape39 #tray .tile img{width:97px!important}}';
 document.head.append(css);app.classList.add('bb-quality45');
-const primary=/^(Serve|Give potion|Bottle it|Bake|Next visitor|Next friend|Play)$/i;
+const primary=/^(Serve(?: order| drink| customer)?|Give potion|Bottle it|Bake|Next visitor|Next friend|Play|Mix|Seal|Make boba)$/i;
 const back=/^(Cloud Cove|Home|Back|Rooms|Map|Back to shop|Back to café)$/i;
 const strips=[dock,sub,tray].filter(Boolean);
 const positions=new Map(),stripKey=new Map();let queued=0,restoring=false;
@@ -534,7 +534,7 @@ function scope(el){
 function updateStrip(el){
  for(let b of el.querySelectorAll('button')){
   const n=label(b);
-  b.classList.toggle('bb45-primary',el===dock&&primary.test(n));
+  b.classList.toggle('bb45-primary',el===dock&&(primary.test(n)||[...b.querySelectorAll('span')].some(v=>primary.test(v.textContent.trim()))));
   b.classList.toggle('bb45-back',el===dock&&back.test(n));
   if(!b.title)b.title=n;
   for(let im of b.querySelectorAll('img')){im.draggable=false;if(!im.hasAttribute('alt'))im.alt=''}
@@ -545,7 +545,7 @@ function updateStrip(el){
 }
 function sync(){
  if(queued){cancelAnimationFrame(queued);queued=0}
- restoring=true;for(let el of strips)updateStrip(el);restoring=false;
+ restoring=true;for(let el of strips)updateStrip(el);if(E.scene===cafe&&!dock.querySelector('.bb45-primary')){let a=[...dock.querySelectorAll('button')].find(b=>/serve|customer|mix|seal|bake/i.test(label(b))&&!/orders|new/i.test(label(b)));if(a)a.classList.add('bb45-primary')}restoring=false;
  if(E.scene?.id==='map')$('location').textContent='Lola’s Boba Bay';
  B.landscape39?.fit()
 }

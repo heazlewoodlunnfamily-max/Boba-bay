@@ -2179,6 +2179,43 @@ rigShoe=function(c,type,col,shade){let q=shoeById.get(type);if(q){let p=palette[
 /* LOLA 35 — Align the original illustrated face over the body, with relaxed shoulders,
    continuous standing legs, balanced feet and independently articulated action poses. */
 const stance35=Object.freeze({bodyScale:1.16,headX:-24,headY:-5,hips:[124,176],hipY:388,shoulders:[107,193],shoulderY:291,upper:43,forearm:36,shoeScale:.84});
+/* CORE 46 — keep the original portrait pixels. All actions share joint geometry,
+   pose blending, hand sockets and seat anchors, independently of outfit selection. */
+const core46={bodyScale:1.16,headX:-24,headY:-5,hipY:388,shoulderY:289,upper:43,fore:36};
+const pose46Cache=new Map();
+const smooth46=t=>t*t*(3-2*t);
+const interp46=(a,b,t)=>{let v={...b};for(let k of ['arm','elbow','leg','knee'])v[k]=a[k].map((n,i)=>n+(b[k][i]-n)*t);for(let k of ['head','bob','tilt'])v[k]=a[k]+(b[k]-a[k])*t;return v};
+const clone46=p=>({...p,arm:p.arm.slice(),elbow:p.elbow.slice(),leg:p.leg.slice(),knee:p.knee.slice()});
+function idle46(t,quiet){let a=quiet?0:Math.sin(t*1.85);return poseKey([.28+a*.018,-.28+a*.018],[.055,-.055],[.018,-.018],[0,0],-.7*a,0,a*.014)}
+function target46(name,t,quiet,key='ruby',hands=[]){
+ let p=clone46(name==='idle'||!POSE_TRACKS[name]?key==='ruby'?idle46(t,quiet):rigPose('idle',t,quiet):rigPose(name,t,quiet));
+ if(name==='walk'&&!quiet){let a=t*2*Math.PI/.94;p.arm=[.30+.25*Math.sin(a),-.30-.25*Math.sin(a)];p.elbow=[.13,-.13];p.leg=[.36*Math.sin(a),-.36*Math.sin(a)];p.knee=[-.38*Math.max(0,-Math.sin(a)),.38*Math.max(0,Math.sin(a))];p.bob=-2.5*Math.abs(Math.cos(a));p.tilt=Math.sin(a)*.018;p.head=-p.tilt*.5}
+ if(name==='sit'||name==='floor_sit'){p.seat=true;p.leg=[.78,-.78];p.knee=[-.9,.9];p.arm=[.30,-.30];p.elbow=[.48,-.48];p.bob=0;p.tilt=0}
+ if(name==='nursery_hold'||name==='nursery_seated'||name==='carry'){p.arm=[-.32,.32];p.elbow=[-1.13,1.13];p.prop=false}
+ if(name==='sip'||name==='eat'){p.prop=false}
+ for(let i of hands){if(i!==0&&i!==1)continue;let sign=i===0?1:-1;
+  p.arm[i]=sign*.26;p.elbow[i]=sign*(name==='sip'||name==='eat'?2.06:1.10);if(name==='sip'||name==='eat')p.arm[i]=-sign*.35;
+ }
+ return p
+}
+function characterPose46(name,time,quiet,key='ruby',hands=[],token=null){
+ let t=time/1000,p=target46(name,t,quiet,key,hands);
+ if(!token||quiet)return p;
+ let sig=name+'|'+hands.join(','),v=pose46Cache.get(token);
+ if(!v||time<v.time||time-v.time>1000){pose46Cache.set(token,{sig,time,at:time,from:p,last:p});return p}
+ if(v.sig!==sig){v={sig,time,at:time,from:v.last,last:v.last};pose46Cache.set(token,v)}
+ let u=smooth46(clamp((time-v.at)/145,0,1));
+ let out=u>=1?p:interp46(v.from,p,u);
+ // Keep seated state categorical; the furniture anchor supplies the stable contact point.
+ v.last=out;v.time=time;if(pose46Cache.size>180)pose46Cache.delete(pose46Cache.keys().next().value);return out
+}
+function arm46(key,p,i,pose){let lola=key==='ruby',ax=lola?stance35.shoulders[i]:(i?192:108),ay=lola?core46.shoulderY:284,upper=lola?43:38,lower=lola?36:33,angle=p.arm[i],elbow=p.elbow[i];let bx=ax-Math.sin(angle)*upper,by=ay+Math.cos(angle)*upper,cx=bx-Math.sin(angle+elbow)*lower,cy=by+Math.cos(angle+elbow)*lower;return{ax,ay,bx,by,cx,cy,angle,elbow}}
+function project46(key,x,y,h,p,flip=false,angle=0,lx=150,ly=388){
+ let scale=h/500,bs=key==='ruby'?core46.bodyScale:1,dx=(lx-150)*bs,dy=ly-500+p.bob+(p.seat?37:0),rot=angle+p.tilt,co=Math.cos(rot),si=Math.sin(rot);return{x:x+(dx*co-dy*si)*scale*(flip?-1:1),y:y+(p.seat?-h*.07:0)+(dx*si+dy*co)*scale}
+}
+function sockets46(key,x,y,h,p,flip=false,angle=0){return [0,1].map(i=>{let j=arm46(key,p,i);return project46(key,x,y,h,p,flip,angle,j.cx,j.cy+3)})}
+B.core46={pose:characterPose46,arm:arm46,project:project46,sockets:sockets46,identityKeys:['rig_head_ruby','rig_head_ruby_happy','rig_head_ruby_excited','rig_head_ruby_curious','rig_head_ruby_focused','rig_head_ruby_silly','rig_head_ruby_worried','rig_head_ruby_upset','rig_head_ruby_apologetic','rig_head_ruby_sleepy','rig_head_ruby_delighted','rig_head_ruby_halfblink','rig_head_ruby_blink'],version:'Core 46'};
+
 function naturalPose35(key,pose,time,quiet){
  const p=rigPose(pose,time,quiet);
  if(key!=='ruby'||(pose!=='idle'&&POSE_TRACKS[pose]))return p;
@@ -2187,10 +2224,10 @@ function naturalPose35(key,pose,time,quiet){
 B.lola35={geometry:stance35,idle:()=>naturalPose35('ruby','idle',0,true),version:'Lola 35'};
 drawRig=function(engine,key,x,y,h,look={},opts={}){
  const custom=wardrobeById.get(look.style);if(custom)look={...look,style:custom.style,color:custom.color};
- const c=engine.ctx,pose=opts.pose||'idle',p=naturalPose35(key,pose,(opts.time??engine.time)/1000,engine.quiet),k=hasRig(key)?key:'ruby',skin=RIG_SKINS[k],palette=RIG_COLORS[look.color]||RIG_COLORS[0],base=palette[1],shade=palette[2],style=look.style||RIG_DEFAULTS[k][0],shoe=look.shoe||'sneakers',s=h/500;
+ const c=engine.ctx,pose=opts.pose||'idle',p=opts.pose46||characterPose46(pose,opts.time??engine.time,engine.quiet,key,opts.hands46||[],opts.token46),k=hasRig(key)?key:'ruby',skin=RIG_SKINS[k],palette=RIG_COLORS[look.color]||RIG_COLORS[0],base=palette[1],shade=palette[2],style=look.style||RIG_DEFAULTS[k][0],shoe=look.shoe||'sneakers',s=h/500;
  let floorY=y+(p.seat?-h*.07:0);c.save();c.translate(x,floorY);c.scale(s*(opts.flip?-1:1),s);c.rotate((opts.angle||0)+p.tilt);c.translate(-150,-500+p.bob);let shift=p.seat?37:0; c.translate(0,shift);
  const cloth=(a,b=0)=>grad(c,0,0,110,110,[a,'#fff1f3',b||a]);
- const lola=k==='ruby',relaxed=lola&&(pose==='idle'||!POSE_TRACKS[pose]);
+ const lola=k==='ruby',relaxed=lola&&!p.seat&&p.leg.every(a=>Math.abs(a)<.06)&&p.knee.every(a=>Math.abs(a)<.06);
  c.save();
  if(lola){c.translate(150,0);c.scale(stance35.bodyScale,1);c.translate(-150,0)}
  // Back-mounted bag, separately attached to the torso.
@@ -2218,17 +2255,11 @@ drawRig=function(engine,key,x,y,h,look={},opts={}){
  let short=['tee','dress','overalls','swimsuit','apron','pinafore'].includes(style);
  // Smooth linked shoulders, elbows and hands, rather than separate bulky rounded blocks.
  for(let i=0;i<2;i++){
-  let side=i?1:-1,ax=lola?stance35.shoulders[i]:(i?192:108),ay=lola?stance35.shoulderY:284;
-  let angle=p.arm[i],elbow=p.elbow[i];
-  if(!lola&&pose==='idle'){angle=i?-.20:.20;elbow=i?.04:-.04}
-  if(pose==='sit'){angle=i?-.30:.30;elbow=i?.50:-.50}
-  let upper=lola?stance35.upper:38,lower=lola?stance35.forearm:33;
-  let bx=ax-Math.sin(angle)*upper,by=ay+Math.cos(angle)*upper;
-  let cx=bx-Math.sin(angle+elbow)*lower,cy=by+Math.cos(angle+elbow)*lower;
+  let side=i?1:-1,{ax,ay,bx,by,cx,cy,angle,elbow}=arm46(k,p,i,pose);
   c.save();c.lineCap='round';c.lineJoin='round';
   function strokeArm(points,color,width){c.beginPath();c.moveTo(points[0][0],points[0][1]);if(points.length===3)c.quadraticCurveTo(points[1][0],points[1][1],points[2][0],points[2][1]);else c.lineTo(points[1][0],points[1][1]);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
   strokeArm([[ax,ay],[bx,by],[cx,cy]],rigInk,lola?24:26);
-  strokeArm([[ax,ay],[bx,by],[cx,cy]],short?skin[0]:base,lola?18:19);
+  strokeArm([[ax,ay],[bx,by],[cx,cy]],short?grad(c,ax-10,ay,20,by-ay+25,[skin[0],'#ffe2bb',skin[1]]):grad(c,ax-12,ay,24,cy-ay+12,[base,base,shade]),lola?18:19);
   if(short&&style!=='swimsuit'){
    let mx=ax+(bx-ax)*.55,my=ay+(by-ay)*.55;
    strokeArm([[ax,ay],[mx,my]],rigInk,27);
@@ -2237,9 +2268,9 @@ drawRig=function(engine,key,x,y,h,look={},opts={}){
    let mx=cx+(bx-cx)*.17,my=cy+(by-cy)*.17;
    strokeArm([[mx,my],[cx,cy]],shade,20)
   }
-  rigOval(c,cx,cy+3,11.2,12.4,skin[0],rigInk,3);
+  rigOval(c,cx,cy+3,11.2,12.4,grad(c,cx-8,cy-9,16,24,['#ffe3bd',skin[0],skin[1]]),rigInk,2.3);
   rigPath(c,'M'+(cx-4)+' '+(cy+4)+'q2 -4 4 -1',null,skin[1],1.6);
-  if(i===1&&p.prop){c.translate(cx+9,cy+2);rigRound(c,-15,-31,30,40,7,'#ffd4e4',rigInk,2.8);rigRound(c,-17,-34,34,8,3,'#f9f3e8',rigInk,2.2);rigPath(c,'M4 -35L11 -50',null,'#cf82b0',5);for(let q=0;q<4;q++)rigOval(c,-8+q*5,1+(q%2)*3,2.3,2.3,'#725067',null)}
+  if(i===1&&p.prop&&!opts.hands46?.length){c.translate(cx+9,cy+2);rigRound(c,-15,-31,30,40,7,'#ffd4e4',rigInk,2.8);rigRound(c,-17,-34,34,8,3,'#f9f3e8',rigInk,2.2);rigPath(c,'M4 -35L11 -50',null,'#cf82b0',5);for(let q=0;q<4;q++)rigOval(c,-8+q*5,1+(q%2)*3,2.3,2.3,'#725067',null)}
   c.restore()
  }
  // Torso garments with different silhouettes. Garment colours remain across every pose.
@@ -2261,7 +2292,7 @@ drawRig=function(engine,key,x,y,h,look={},opts={}){
  if(look.bag==='heart_bag'){rigPath(c,'M108 278L191 359',null,'#ae6da1',7);rigHeart(c,191,365,23,'#f4b6d1')}
  c.restore();
  c.save();c.translate(150,269);c.rotate(p.head);c.translate(-150,-269);if(lola)c.translate(stance35.headX,stance35.headY);let expression=opts.expression||(look.expression&&look.expression!=='auto'?look.expression:({dance:'excited',wave:'delighted',reach:'focused',sip:'happy',slide:'excited',swim:'happy',sit:'happy'}[pose]||'happy'));if(k==='ruby'&&expression==='happy'&&!engine.quiet){let blink=(engine.time+147)%4870;if(blink<55||blink>4815)expression='halfblink';else if(blink<135)expression='blink';else if(blink<195)expression='halfblink';}let faceKey='rig_head_'+k+(k==='ruby'?'_'+expression:'');if(!ASSET_MANIFEST[faceKey])faceKey='rig_head_'+k;engine.img(faceKey,0,0,300,340);if(accessoryById.has(look.head)){drawWardrobeHead(c,accessoryById.get(look.head))}else if(look.head==='flower')rigFlower(c,230,91,15,'#f8c5de');else if(look.head==='bow'){rigPath(c,'M236 85Q202 54 205 94Q204 116 236 96Q269 117 268 88Q266 54 236 85Z','#f5afd0');rigRound(c,230,83,12,14,5,'#ec8fbc')}else if(look.head){let v=look.head;let box=v==='bucket_hat'?[53,11,194,118]:v==='cat_ears'?[53,-1,194,107]:[27,73,246,160];engine.img(v,...box)}if(look.face==='sunglasses')engine.img('sunglasses',57,146,187,71);c.restore();c.restore();
- const actualH=h*(p.seat?.87:1);return{x:x-h*.30,y:y-actualH,w:h*.60,h:actualH};
+ const actualH=h*(p.seat?.87:1);return{x:x-h*.30,y:y-actualH,w:h*.60,h:actualH,hands:sockets46(k,x,y,h,p,!!opts.flip,opts.angle||0),pose:p};
 };
 
 function drawCostume42(c,o,base,shade){
@@ -2324,6 +2355,16 @@ function wardrobeThumb42(o,isHead=false){
 for(let o of newLooks)wardrobeThumb42(o);
 for(let o of specialHeads)wardrobeThumb42(o,true);
 B.wardrobe42={looks:newLooks,accessories:specialHeads,version:'Dressing 42'};
+B.core46.wardrobePreview=function(id){
+ let o=wardrobeById.get(id);if(!o)return null;
+ let k='core46_preview_'+id;if(BAY_EMBED[k])return k;
+ let cv=document.createElement('canvas');cv.width=360;cv.height=360;let c=cv.getContext('2d');
+ let engine={ctx:c,time:0,quiet:true,img(){return true}};
+ // A body-only preview comes from the same clothing renderer as Lola, not a generic clothing silhouette.
+ c.save();c.translate(-8,-285);
+ drawRig(engine,'ruby',180,650,605,{style:id,color:o.color,shoe:'sneakers'},{pose:'idle'});
+ c.restore();ASSET_MANIFEST[k]={file:k+'.png',size:[360,360]};BAY_EMBED[k]=cv.toDataURL('image/png');E.images.delete(k);return k
+};
 function current(){return rigLook('ruby')}
 let tab='New looks',page=0,history=[],drag=null;
 function wear(type,id){
@@ -2348,7 +2389,7 @@ function itemType(){return tab==='Shoes'?'shoe':tab==='Accessories'?'head':'outf
 const lolaTarget=p=>p.x>675&&p.x<1115&&p.y>170&&p.y<865;
 const dressing={enter(){this.refresh()},exit(){drag=null;ghost.hidden=true},
  refresh(){let d=[button('Home',()=>go('housemap'),{icon:'⌂'}),...['New looks','Party dresses','Everyday','Sleepwear','Dress-up','Shoes','Accessories'].map(k=>button(k,()=>{tab=k;page=0;this.refresh()},{active:tab===k})),button('Undo',undo,{icon:'↶'})],t=[],type=itemType(),v=current(),key=type==='outfit'?v.style:type==='shoe'?v.shoe:v.head;
- for(let o of outfitGroup()){let b=draggableTile(o.name,o.id,()=>wear(type,o.id),p=>{if(lolaTarget(p))wear(type,o.id)});if(o.id===key)b.setAttribute('aria-pressed','true');t.push(b)}
+ for(let o of outfitGroup()){let visual=type==='outfit'?B.core46.wardrobePreview(o.id)||o.id:o.id,b=draggableTile(o.name,visual,()=>wear(type,o.id),p=>{if(lolaTarget(p))wear(type,o.id)});b.dataset.wardrobe28=o.id;if(o.id===key)b.setAttribute('aria-pressed','true');t.push(b)}
  if(tab==='Shoes')t.push(tile('Bare feet',null,()=>wear('shoe','bare'),'♡'));
  if(tab==='Accessories'){t.push(tile('No head accessory',null,()=>wear('head',null),'×'));for(let [k,n] of [['heart_bag','Heart bag'],['backpack','Backpack']])t.push(draggableTile(n,k,()=>wear('bag',k),p=>{if(lolaTarget(p))wear('bag',k)}));t.push(tile('No bag',null,()=>wear('bag',null),'×'))}
  controls('Lola’s Dressing Room',d,t)
@@ -2367,7 +2408,7 @@ const dressing={enter(){this.refresh()},exit(){drag=null;ghost.hidden=true},
   let shown=outfitGroup().slice(page*8,page*8+8),type=itemType();
   shown.forEach((o,i)=>{let x=142+i%4*113,y=i<4?230:469;
    if(type==='outfit'){c.strokeStyle='#c2997b';c.lineWidth=3;c.beginPath();c.moveTo(x+53,y);c.quadraticCurveTo(x+70,y-15,x+55,y-17);c.quadraticCurveTo(x+40,y-21,x+45,y-29);c.stroke()}
-   E.contain(o.id,x+3,y,110,185);let use=()=>wear(type,o.id);
+   E.contain(type==='outfit'?B.core46.wardrobePreview(o.id)||o.id:o.id,x+3,y,110,185);let use=()=>wear(type,o.id);
    E.hit('wardrobe28-rack-'+i,x,y,112,198,use,{start:p=>{drag={o,type,p}},move:(p,a)=>{if(a.moved)drag={o,type,p}},end:(p,a)=>{drag=null;if(a.moved&&lolaTarget(p))use()},cancel:()=>{drag=null}})
   });
   if(outfitGroup().length>8){let pg=Math.ceil(outfitGroup().length/8);rounded(c,152,738,120,38,16,'#fff5ea',ink,2);txt(c,'‹',212,756,32);E.hit('wardrobe28-prev',152,738,120,38,()=>{page=(page+pg-1)%pg});rounded(c,465,738,120,38,16,'#fff5ea',ink,2);txt(c,'›',525,756,32);E.hit('wardrobe28-next',465,738,120,38,()=>{page=(page+1)%pg})}
@@ -2481,13 +2522,15 @@ function wire(b,key,drop,click){
  b.addEventListener('pointercancel',clean);b.addEventListener('lostpointercapture',clean);b.addEventListener('click',e=>{if(skip){skip=false;e.preventDefault();e.stopImmediatePropagation()}},true);
  if(click)b.onclick=click;return b
 }
+const renderedPose46=new Map();
+function poseFor46(a){let m=house.motion.get(a.id),pose=m?.kind||house.poses.get(a.id)||'idle',hands=house.list().filter(o=>o.heldBy===a.id).map(o=>o.hand===-1?0:1).sort();if(hands.length&&pose==='idle')pose='carry';if(a.seat33&&pose==='carry')pose='sit';let time=m?E.time-m.start:E.time;let p=B.core46.pose(pose,time,E.quiet,a.key,hands,'home:'+house.room+':'+a.id);return{pose,p,hands}}
 function syncHeld(){
- const list=house.list();
+ const list=house.list();renderedPose46.clear();
  for(let o of list){if(!o.heldBy)continue;let a=list.find(v=>v.id===o.heldBy&&actor(v));
   if(!a){delete o.heldBy;delete o.hand;R.fitFloor(o,o.x,o.y,false);continue}
   if(o.parentId){delete o.parentId;delete o.attachU;delete o.attachV}
-  let h=objectHeight(a),g=a.flip?-1:1,dir=(o.hand===-1?-1:1)*g;
-  o.x=a.x+dir*h*.175;o.y=a.y-h*.225;o.surface='held';o.layer=(a.layer||0)+(a.y-o.y)/1000+.085;
+  let hh=objectHeight(a),g=a.flip?-1:1,dir=(o.hand===-1?-1:1)*g;
+  if(isPerson(a)&&hasRig(a.key)){let q=renderedPose46.get(a.id)||poseFor46(a);renderedPose46.set(a.id,q);let at=B.core46.sockets(a.key,a.x,a.y,hh,q.p,!!a.flip)[o.hand===-1?0:1];o.x=at.x;o.y=at.y+objectHeight(o)*.42}else{o.x=a.x+dir*hh*.175;o.y=a.y-hh*.225}o.surface='held';o.layer=(a.layer||0)+(a.y-o.y)/1000+.085;
  }
 }
 function hold(o,a,hand=1,record=true){
@@ -2503,7 +2546,7 @@ function releaseProp(o,p,record=true){
  R.placeAt(o,p||{x:o.x,y:o.y+120});R.syncAll();save();return true
 }
 function personAt(p,exclude){let best=null;
- for(let a of house.list()){if(a===exclude||!actor(a))continue;let h=objectHeight(a),w=isPerson(a)?h*.62:a.w;let dx=Math.abs(a.x-p.x),dy=Math.abs((a.y-h*.43)-p.y);if(dx<w*.55+32&&dy<h*.49+26){let score=dx+dy*.55;if(!best||score<best.score)best={a,score,hand:p.x<a.x?-1:1}}}return best
+ for(let a of house.list()){if(a===exclude||!actor(a))continue;let h=objectHeight(a),w=isPerson(a)?h*.62:a.w;let dx=Math.abs(a.x-p.x),dy=Math.abs((a.y-h*.43)-p.y);if(dx<w*.55+32&&dy<h*.49+26){let score=dx+dy*.55;if(!best||score<best.score)best={a,score,hand:(p.x<a.x?-1:1)*(a.flip?-1:1)}}}return best
 }
 function interactFood(o,a){
  if(!food(o)||!actor(a))return;
@@ -2589,7 +2632,7 @@ function syncSeats(){
   const u=clamp(Number(a.seat33.u)||0,-.34,.34),offset=u*o.w;
   a.x=o.x+offset*g.sx;
   let cushion=o.y-g.h*g.sy*ratio+offset*g.sh;
-  a.y=clamp(cushion+(isPerson(a)?objectHeight(a)*.264:6),340,H-12);
+  a.y=clamp(cushion+(isPerson(a)?objectHeight(a)*.222:6),340,H-12);
   a.layer=(o.layer||0)+(o.y-a.y)/1000+.045;
   house.poses.set(a.id,isPerson(a)?'sit':'rest');
  }
@@ -2603,7 +2646,17 @@ function sitAt(a,o,p){
 }
 function seatAt(p,a){let best=null;for(let o of house.list()){if(o===a||!seat(o))continue;let g=R.geometry(o);if(!g)continue;let dx=Math.abs(p.x-o.x),dy=Math.abs(p.y-(o.y-g.h*g.sy*.36));if(dx<g.w*g.sx*.49+28&&dy<g.h*g.sy*.50+30){let score=dx+dy;if(!best||score<best.score)best={o,score}}}return best?.o}
 const oldDraw=house.draw.bind(house),oldRefresh=house.refresh.bind(house),oldEnter=house.enter.bind(house),oldExit=house.exit.bind(house);
-house.draw=function(c){syncSeats();syncHeld();oldDraw(c)};
+house.draw=function(c){
+ syncSeats();syncHeld();let oldRig=drawRig;
+ // Match each rendered character to the exact frame used by its held items.
+ drawRig=function(engine,k,x,y,hh,look,opts={}){
+  let a=house.list().find(v=>isPerson(v)&&v.key===k&&Math.abs(v.x-x)<1&&Math.abs(v.y-y)<1);
+  if(a){let q=renderedPose46.get(a.id)||poseFor46(a);return oldRig(engine,k,x,y,hh,look,{...opts,pose:q.pose,pose46:q.p,hands46:q.hands})}
+  return oldRig(engine,k,x,y,hh,look,opts)
+ };
+ try{oldDraw(c)}finally{drawRig=oldRig}
+};
+B.core46.homePose=poseFor46;
 house.refresh=function(...args){repairStorage();oldRefresh(...args);syncUI();if(play&&drawer==='friends'&&!drawerEl.hidden)renderDrawer();if(openCabinet&&!current(openCabinet))closeStorage()};
 house.enter=function(){oldEnter();drawer=null;drawerEl.hidden=true;closeStorage();syncUI()};
 house.exit=function(){drawer=null;drawerEl.hidden=true;closeStorage();down=null;dragMoved=false;oldExit()};
