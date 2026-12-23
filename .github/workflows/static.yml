@@ -764,7 +764,7 @@ jobs:
               if(document.querySelector('#overlay .bay-card'))throw Error('Picnic interrupts free play');
               B.park.social('picnic');if(!document.querySelector('#overlay .bay-card'))throw Error('Optional picnic story lost');
               B.go('cafe');B.cafe.switchMode('drink');Q45.sync();
-              if(!document.querySelector('#dock button.bb45-primary'))throw Error('Primary café action not distinguishable');
+              if(!document.querySelector('#dock button.bb45-primary,#overlay .bb-tools button.bb45-primary'))throw Error('Primary café action not distinguishable');
               document.documentElement.dataset.quality45Test='passed';
 
               const C46=B.core46;if(!C46||C46.identityKeys.length!==13)throw Error('Shared rig or original face assets missing');

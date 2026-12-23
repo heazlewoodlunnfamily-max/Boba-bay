@@ -545,7 +545,7 @@ function updateStrip(el){
 }
 function sync(){
  if(queued){cancelAnimationFrame(queued);queued=0}
- restoring=true;for(let el of strips)updateStrip(el);if(E.scene===cafe&&!dock.querySelector('.bb45-primary')){let a=[...dock.querySelectorAll('button')].find(b=>/serve|customer|mix|seal|bake/i.test(label(b))&&!/orders|new/i.test(label(b)));if(a)a.classList.add('bb45-primary')}restoring=false;
+ restoring=true;for(let el of strips)updateStrip(el);if(E.scene===cafe){for(let b of document.querySelectorAll('#overlay .bb-tools button')){const n=label(b);b.classList.toggle('bb45-primary',primary.test(n));if(primary.test(n))b.style.setProperty('background','#d9c1e9','important')}}restoring=false;
  if(E.scene?.id==='map')$('location').textContent='Lola’s Boba Bay';
  B.landscape39?.fit()
 }
