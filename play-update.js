@@ -358,6 +358,10 @@ const addOn44=[
  ['mermaid_pearls','Mermaid pearls','#c6d9ed','pearl'],['galaxy_swirl','Galaxy swirl','#8b77d7','rainbow'],['wish_fragments','Wish fragments','#c4b4ef','crystal'],['firefly_lights','Firefly lights','#f4db88','glitter'],['sunburst_bloom','Sunburst bloom','#f2abbe','flower']
 ];
 for(let i=0;i<addOn44.length;i++){let [id,name,color,shape]=addOn44[i];ingredients.push({id:'art44_'+id,name,color,shape,key:'magic43_addon_'+String(i+1).padStart(2,'0'),supplied44:true})}
+/* MAGIC 50 — all thirty illustrated bottles are real, mixable ingredients. */
+const base50=[["calm_cloud","Calm Cloud Essence","#b7adf1","cloud"],["heartwish","Heartwish Syrup","#ee8fc7","heart"],["twinkle_star","Twinkle Star Nectar","#f5bd57","star"],["moonbeam","Moonbeam Elixir","#a187dc","moon"],["cherry_blossom","Cherry Blossom Brew","#efa2cc","flower"],["crystal_sky","Crystal Sky Tonic","#8ac1ed","crystal"],["honey_glow","Honey Glow","#edb354","honey"],["ocean_wave","Ocean Wave Essence","#77c9db","drop"],["sunshine","Sunshine Syrup","#f2c36c","star"],["berry_burst","Berry Burst Blend","#b780cf","pearl"],["dream_cloud","Dream Cloud Mist","#b9a7e6","cloud"],["rainbow_wish","Rainbow Wish Elixir","#cfafea","rainbow"],["dewdrop","Dewdrop Splash","#81d4ec","drop"],["lucky_clover","Lucky Clover Tonic","#b3d284","leaf"],["rose_quartz","Rose Quartz Extract","#db92d8","crystal"],["galaxy_swirl","Galaxy Swirl Serum","#9282dc","rainbow"],["butterfly_bloom","Butterfly Bloom Essence","#cfafea","butterfly"],["forest_leaf","Forest Leaf Infusion","#a5cb94","leaf"],["petal_charm","Petal Charm Essence","#ef8fbd","flower"],["prism_stardust","Prism Stardust","#c6afe9","crystal"],["rainbow_dream","Rainbow Dream Drops","#c2aff1","rainbow"],["winged_heart","Winged Heart Potion","#e994c5","heart"],["bubble_spring","Bubble Spring Water","#81bfe4","bubble"],["lavender_lullaby","Lavender Lullaby","#b5a1dc","flower"],["firefly_glow","Firefly Glow","#e9b884","glitter"],["hibiscus_kiss","Hibiscus Kiss","#ef91a9","flower"],["boba_pearl","Boba Pearl Magic","#c5a0de","pearl"],["cotton_cloud","Cotton Cloud Cream","#c7b4eb","cloud"],["lotus_lagoon","Lotus Lagoon Essence","#91ced4","flower"],["breezy_whisper","Breezy Whisper Mist","#93d6d5","drop"]];
+for(let i=0;i<base50.length;i++){let [id,name,color,shape]=base50[i];ingredients.push({id:'essence50_'+id,name,color,shape,key:'magic43_bottle_'+String(i+1).padStart(2,'0'),supplied50:true})}
+const needs50={"calm":["essence50_calm_cloud","essence50_lavender_lullaby","art44_cloud_essence"],"friends":["essence50_heartwish","essence50_berry_burst","art44_love_crystals","art44_stardust"],"brave":["essence50_twinkle_star","essence50_crystal_sky","art44_rainbow_bubbles"],"sleepy":["essence50_moonbeam","essence50_dream_cloud","art44_moon_shards"],"rainbow":["essence50_rainbow_wish","essence50_prism_stardust","art44_fairy_glitter","art44_wish_fragments"],"spa":["essence50_lotus_lagoon","essence50_breezy_whisper","art44_enchanted_petals"],"strawberry":["essence50_berry_burst","essence50_heartwish","art44_love_crystals"],"moonbeam":["essence50_moonbeam","essence50_galaxy_swirl","art44_moon_shards","art44_stardust"],"ocean":["essence50_ocean_wave","essence50_bubble_spring","art44_mermaid_pearls"],"blossom":["essence50_cherry_blossom","essence50_petal_charm","art44_enchanted_petals"],"sunshine":["essence50_sunshine","essence50_honey_glow","art44_sunburst_bloom"],"garden":["essence50_forest_leaf","essence50_lucky_clover","art44_glow_mushrooms","art44_forest_essence"]};
 const recipes=[
  {id:'calm',name:'Calm Cloud',subtitle:'Potion',color:'#c5b1f4',icon:'cloud',need:['cloud','lavender','glitter'],effect:'cloud'},
  {id:'friends',name:'Friendship',subtitle:'Fizz',color:'#f6a0d1',icon:'heart',need:['hearts','pearls','rainbow','stars'],effect:'heart'},
@@ -371,7 +375,7 @@ const recipes=[
  {id:'blossom',name:'Blossom',subtitle:'Wish',color:'#f2b3d0',icon:'flower',need:['flowers','hearts','glitter'],effect:'heart'},
  {id:'sunshine',name:'Sunshine',subtitle:'Sparkle',color:'#f3d38a',icon:'star',need:['honey','stars','confetti'],effect:'glitter'},
  {id:'garden',name:'Fairy Garden',subtitle:'Potion',color:'#b6dcbc',icon:'leaf',need:['mint','flowers','crystal','lavender'],effect:'spa'}
-].map(r=>({...r,key:'magic_recipe_'+r.id}));
+].map(r=>({...r,legacyNeed:r.need,need:needs50[r.id]||r.need,key:'magic_recipe_'+r.id}));
 const lookup=new Map(ingredients.map(i=>[i.id,i]));
 const free={id:'free',name:'My own',subtitle:'recipe',color:'#d8b4ee',icon:'glitter',effect:'glitter',need:[],key:'magic_recipe_free'};
 const allRecipes=[free,...recipes],byId=id=>allRecipes.find(r=>r.id===id)||free;
@@ -397,7 +401,7 @@ function jarArt(i){
  body+='</g><path d="M32 68 Q17 84 24 109" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".76"/><ellipse cx="70" cy="132" rx="43" ry="4" fill="#fff" opacity=".42"/><rect x="41" y="20" width="58" height="17" rx="6" fill="#edd0f6" stroke="#9665aa" stroke-width="2.6"/><path d="M45 8 H95 L91 25 H49Z" fill="url(#cork)" stroke="#a7734e" stroke-width="2.5"/><path d="M47 12Q68 18 93 12" fill="none" stroke="#fff0c9" stroke-width="3"/><path d="M97 26Q114 29 109 45" fill="none" stroke="#c39a63" stroke-width="3"/><g transform="translate(111 47) rotate(15)"><rect x="-16" y="-13" width="33" height="27" rx="7" fill="#fff7e4" stroke="#d5a579" stroke-width="2"/>'+iconShape(i.shape,0,1,.48,i.color,'#b47ab4')+'</g>';
  return body;
 }
-for(let i of ingredients)if(!i.supplied44)svgAsset(i.key,jarArt(i));
+for(let i of ingredients)if(!i.supplied44&&!i.supplied50)svgAsset(i.key,jarArt(i));
 function bottleArt(r){
  let body='<defs><linearGradient id="elixir" x2=".7" y2="1"><stop stop-color="#fff3ff"/><stop offset=".38" stop-color="'+r.color+'"/><stop offset="1" stop-color="#9c70c8"/></linearGradient><radialGradient id="shine"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>';
  body+='<ellipse cx="70" cy="143" rx="51" ry="6" fill="#63418a24"/><path d="M48 28 H92 V50 C119 56 135 83 125 116 Q114 140 70 141 Q26 140 15 116 C5 83 21 56 48 50 Z" fill="url(#elixir)" stroke="#9760b5" stroke-width="4"/><ellipse cx="70" cy="113" rx="44" ry="21" fill="#fff0ff" opacity=".15"/>';
@@ -421,7 +425,7 @@ let st=saveData.magicWorkshop;if(!st||typeof st!=='object')st={};
 let lab={recipe:byId(st.recipe).id,mix:Array.isArray(st.mix)?st.mix.filter(k=>lookup.has(k)).slice(0,18):[],stirred:!!st.stirred,collection:Array.isArray(st.collection)?st.collection.filter(q=>q&&typeof q==='object'&&typeof q.id==='string').slice(-18):[],selected:-1,drag:null,burst:null,stirAt:-99999,fx:null};
 lab.selected=clamp(Number(st.selected)||0,0,Math.max(0,lab.collection.length-1));
 function store(){saveData.magicWorkshop={recipe:lab.recipe,mix:lab.mix.slice(),stirred:lab.stirred,collection:lab.collection.slice(-18),selected:lab.selected};save()}
-function recognized(mix=lab.mix,chosen=lab.recipe){let set=new Set(mix),selected=byId(chosen);if(selected.need.length&&selected.need.every(k=>set.has(k)))return selected;return [...recipes].sort((a,b)=>b.need.length-a.need.length).find(r=>r.need.every(k=>set.has(k)))||free}
+function recognized(mix=lab.mix,chosen=lab.recipe){let set=new Set(mix),selected=byId(chosen),matches=r=>[r.need,r.legacyNeed].some(a=>Array.isArray(a)&&a.length&&a.every(k=>set.has(k)));if(matches(selected))return selected;return [...recipes].sort((a,b)=>b.need.length-a.need.length).find(matches)||free}
 function mixedColor(){if(!lab.mix.length)return '#e4c9f3';let sums=[0,0,0];for(let k of lab.mix){let n=parseInt(lookup.get(k).color.slice(1),16);sums[0]+=n>>16;sums[1]+=(n>>8)&255;sums[2]+=n&255}return '#'+sums.map(n=>Math.round(n/lab.mix.length).toString(16).padStart(2,'0')).join('')}
 function addIngredient(k,from=null){if(!lookup.has(k)||lab.mix.length>=18)return;lab.mix.push(k);lab.stirred=false;lab.burst={k,at:E.time,from};store()}
 function chooseRecipe(k){if(!allRecipes.some(r=>r.id===k))return;lab.recipe=k;store()}
@@ -1662,7 +1666,7 @@ let zoom40=1,focus40='pot';const zoomed40=()=>zoom40>1.12;
 const colors={pink:'#efabc9',lilac:'#c6a9e7',mint:'#b1d9c8',gold:'#f5d18b',cork:'#d8ad79',none:'#fff0de'};
 const glitter=i=>/glitter|dust|sparkle|confetti/.test(i.id)||i.shape==='glitter';
 const charm=i=>!glitter(i)&&(/charm|stars|hearts|pearls|crystal/.test(i.id)||i.supplied44&&['moon','heart','flower','pearl','crystal','butterfly','leaf'].includes(i.shape));
-const shelfItems=()=>M.ingredients.filter(i=>shelf==='All'||(shelf==='Magic add-ons'?i.supplied44:shelf==='Glitter'?glitter(i):shelf==='Charms'?charm(i):!glitter(i)&&!charm(i)));
+const shelfItems=()=>M.ingredients.filter(i=>shelf==='All'||shelf==='Ingredients'?i.supplied50:shelf==='Magic add-ons'?i.supplied44:shelf==='Glitter'?!i.supplied50&&glitter(i):shelf==='Charms'?!i.supplied50&&charm(i):false);
 function saveFinish(){saveData.magicWorkshop.collection=L.collection.slice(-18);store()}
 function setFinish(k,v){if(!finishOptions[k]?.some(q=>q[0]===v))return false;draft[k]=v;draft.art='custom';
  if(editIndex>=0&&L.collection[editIndex]&&!L.mix.length){L.collection[editIndex].finish={...initFinish,...L.collection[editIndex].finish,[k]:v,art:'custom'}}
@@ -1796,8 +1800,8 @@ for(let [k,options] of Object.entries(finishOptions))for(let [v] of options)fini
 
 function store(){saveData.potionShop={orders:shop.orders,guest:shop.guest,served:shop.served,finish:{...draft}};save()}
 function toggle(){shop.orders=!shop.orders;if(shop.orders&&!L.mix.length)M.chooseRecipe(order().id);store();S.refresh()}
-function next(){setZoom40(1);editIndex=-1;draft.art='auto';shop.guest=(shop.guest+1)%friends.length;shop.served=false;shop.arrive=E.time;shop.delivery=null;shop.fx=null;if(shop.orders)M.chooseRecipe(order().id);store();S.refresh()}
-function select(id){M.chooseRecipe(id);shop.tab='Ingredients';S.refresh()}
+function next(){setZoom40(1);editIndex=-1;shelf='All';shop.tab='Ingredients';shop.page=0;draft.art='auto';shop.guest=(shop.guest+1)%friends.length;shop.served=false;shop.arrive=E.time;shop.delivery=null;shop.fx=null;if(shop.orders)M.chooseRecipe(order().id);store();S.refresh()}
+function select(id){M.chooseRecipe(id);shop.tab='Ingredients';shelf='All';shop.page=0;if(zoomed40())focus40='pot';S.refresh()}
 function add(k,p){if(zoomed40())focus40='pot';editIndex=-1;let n=L.mix.length;M.addIngredient(k,p);if(L.mix.length!==n)shop.pour={id:k,at:E.time,p:p||{x:490,y:350}};return L.mix.length!==n}
 function stir(){M.stir();if(L.mix.length)shop.stirAt=E.time}
 function bottle(){if(!L.mix.length)return null;let col=potionColor();M.bottle();let q=M.selectedPotion();if(q){q.color=col;q.finish={...draft};editIndex=L.selected;if(zoomed40())focus40='bottle';saveFinish();shop.fx={id:q.id,at:E.time,x:1140,y:545,color:q.color};S.refresh()}return q}
@@ -1827,7 +1831,7 @@ S.refresh=function(){
  if(shop.orders)d.push(a(shop.served?'Next friend':'Give potion','♡',shop.served?next:()=>give()));
  let z=a(zoomed40()?'Back to shop':'Close-up','⊕',()=>{setZoom40(zoomed40()?1:1.9,shop.tab==='Finish'||shop.tab==='Bottles'?'bottle':'pot');S.refresh()},zoomed40());z.dataset.magic40zoom='1';d.push(z);
  d.push(...['Ingredients','Magic add-ons','Glitter','Charms','Bottle designs','Recipes','Finish','Bottles'].map((k,i)=>a(k,['✿','✦','✧','♡','♧','▤','♡','▣'][i],()=>{shop.tab=k;if(['Ingredients','Magic add-ons','Glitter','Charms'].includes(k)){shelf=k==='Ingredients'?'All':k;shop.page=0;if(zoomed40())focus40='pot'}if(k==='Finish')openFinish(!L.mix.length?L.selected:-1);else if(k==='Bottle designs')openDesign44(L.mix.length?-1:editIndex);else this.refresh()},shop.tab===k)),a('Stir','↻',stir),a('Bottle it','♧',bottle),a('Undo','↶',()=>M.undo()),a('New mix','＋',empty));
- let t=shop.tab==='Bottle designs'?[a('Automatic design','✦',()=>chooseDesign44('auto'),draft.art==='auto'),...designs44.map(d=>{let b=itemTile(d.name,d.key,()=>chooseDesign44(d.key),p=>{if(inBottle40(p))chooseDesign44(d.key)});b.dataset.magic44Design=d.key;if(draft.art===d.key)b.setAttribute('aria-pressed','true');return b}),a('Custom glass','♡',()=>{chooseDesign44('custom');openFinish(editIndex)})]:shop.tab==='Recipes'?[free,...M.recipes].map(r=>itemTile(r.name+(r.subtitle?' '+r.subtitle:''),r.key,()=>select(r.id))):shop.tab==='Bottles'?L.collection.map((q,i)=>itemTile(recipe(q.id).name,thumb41(q),()=>{M.replay(i);setZoom40(1.7,'bottle');openFinish(i)},p=>{if(toFriend(p))give(i)})):shop.tab==='Finish'?[...Object.keys(finishOptions).map(k=>a(({shape:'Shape',seal:'Cap',ribbon:'Bow',label:'Label'})[k],'',()=>{finTab=k;this.refresh()},finTab===k)),...finishOptions[finTab].map(([v,n])=>{let k='p32_'+finTab+'_'+v,b=itemTile(n,k,()=>setFinish(finTab,v),p=>{if(inBottle40(p))setFinish(finTab,v)});if(draft[finTab]===v)b.setAttribute('aria-pressed','true');return b})]:shelfItems().map(i=>itemTile(i.name,i.key,()=>add(i.id),p=>{if(inPot(p))add(i.id,p)}));
+ let t=shop.tab==='Bottle designs'?[a('Automatic design','✦',()=>chooseDesign44('auto'),draft.art==='auto'),...designs44.map(d=>{let b=itemTile(d.name,d.key,()=>chooseDesign44(d.key),p=>{if(inBottle40(p))chooseDesign44(d.key)});b.dataset.magic44Design=d.key;if(draft.art===d.key)b.setAttribute('aria-pressed','true');return b}),a('Custom glass','♡',()=>{chooseDesign44('custom');openFinish(editIndex)})]:shop.tab==='Recipes'?[free,...M.recipes].map(r=>itemTile(r.name+(r.subtitle?' '+r.subtitle:''),r.key,()=>select(r.id))):shop.tab==='Bottles'?L.collection.map((q,i)=>itemTile(recipe(q.id).name,thumb41(q),()=>{M.replay(i);setZoom40(1.7,'bottle');openFinish(i)},p=>{if(toFriend(p))give(i)})):shop.tab==='Finish'?[...Object.keys(finishOptions).map(k=>a(({shape:'Shape',seal:'Cap',ribbon:'Bow',label:'Label'})[k],'',()=>{finTab=k;this.refresh()},finTab===k)),...finishOptions[finTab].map(([v,n])=>{let k='p32_'+finTab+'_'+v,b=itemTile(n,k,()=>setFinish(finTab,v),p=>{if(inBottle40(p))setFinish(finTab,v)});if(draft[finTab]===v)b.setAttribute('aria-pressed','true');return b})]:shelfItems().map(i=>{let b=itemTile(i.name,i.key,()=>add(i.id),p=>{if(inPot(p))add(i.id,p)});b.dataset.magic50Item=i.id;return b});
  controls('Magic Potions',d,t);
 };
 S.switch=function(k){if(k!=='Potions')setZoom40(1);if(k==='Potions'&&shop.orders&&!L.mix.length&&!shop.served)M.chooseRecipe(order().id);return prior.switch(k)};
@@ -1856,14 +1860,14 @@ function orderCard(c){let r=shop.orders?order():recipe(L.recipe),g=visitor();
  let n=r.need.length;if(n)r.need.forEach((k,i)=>{let step=315/n,x=1294+i*step;E.contain(lookup.get(k).key,x,263,step-5,76);if(L.mix.includes(k))oval(c,x+step-16,337,8,8,'#9bc8a5','#fff',2)});
  else txt(c,'Any ingredients',1450,306,22,'#9e7598');
  if(shop.served){rounded(c,1302,350,302,37,17,'#ead4ec','#cea9d1',2);txt(c,'Next friend  ›',1453,368,22);E.hit('p28-next',1302,350,302,37,next)}
- else E.hit('p28-order',1160,192,470,154,()=>select(r.id));
+ else{E.hit('p28-order',1160,192,470,154,()=>select(r.id));r.need.forEach((k,i)=>{let step=315/r.need.length,x=1294+i*step;E.hit('magic50-recipe-'+k,x,263,step-5,84,()=>{if(!L.mix.includes(k))add(k,{x:x+step/2,y:299})})})}
 }
 function jars(c){
  rounded(c,180,169,425,650,30,grad(c,180,169,425,650,['#fae6d9','#e5c4d7','#c79fc1']),'#b58aa9',5);
- rounded(c,197,190,391,611,22,'#d9b8d3','#bd93b4',3);txt(c,shelf==='All'?'Magic ingredients':shelf,392,210,25,'#815877');
+ rounded(c,197,190,391,611,22,'#d9b8d3','#bd93b4',3);txt(c,shelf==='All'?'Potion ingredients':shelf==='Magic add-ons'?'Magical add-ins':shelf,392,210,25,'#815877');
  let list=shelfItems(),pages=Math.max(1,Math.ceil(list.length/9));shop.page=clamp(shop.page,0,pages-1);let shown=list.slice(shop.page*9,shop.page*9+9);
  for(let row=0;row<3;row++){let y=245+row*169;rounded(c,205,y+128,375,14,6,'#edd3b7','#b8959c',2);rounded(c,205,y+145,375,6,3,'#ba94ac',null)}
- shown.forEach((i,j)=>{let x=212+j%3*124,y=239+Math.floor(j/3)*169;E.contain(i.key,x+9,y,105,119);txt(c,i.name,x+62,y+129,i.name.length>13?14:16,'#795370');
+ shown.forEach((i,j)=>{let x=212+j%3*124,y=239+Math.floor(j/3)*169;E.contain(i.key,x+9,y,105,112);let words=i.name.split(' '),lines=[''];for(let word of words){let n=lines.length-1;if((lines[n]+' '+word).trim().length>16&&lines[n])lines.push(word);else lines[n]=(lines[n]+' '+word).trim()}let shown=lines.length>2?[lines[0],lines.slice(1).join(' ')]:lines;shown.forEach((line,k)=>txt(c,line,x+62,y+118+k*13,Math.min(15,115/Math.max(5,line.length*.55)),'#795370'));
   let use=()=>add(i.id,{x:x+60,y:y+65});
   E.hit('p28-jar-'+i.id,x,y,121,142,use,{start:p=>{shop.drag={key:i.key,id:i.id,p,kind:'ingredient'}},move:(p,a)=>{if(a.moved)shop.drag={key:i.key,id:i.id,p,kind:'ingredient'}},end:(p,a)=>{shop.drag=null;if(a.moved&&inPot(p))add(i.id,p)},cancel:()=>{shop.drag=null}})
  });
@@ -1956,6 +1960,7 @@ B.potion32={finishOptions,draft,setFinish,openFinish,drawBottle,ingredients:M.in
 B.magic40={setZoom:setZoom40,get zoom(){return zoom40},get focus(){return focus40},drawBottle,inPot,version:'Magic 40'};
 B.bottles41={thumb:thumb41,sample:sample41,preview:preview41};
 B.magic44={designs:designs44,addOns:M.ingredients.filter(i=>i.supplied44),chooseDesign:chooseDesign44,openDesign:openDesign44,artKey:artKey44,version:'Magic 44'};
+B.magic50={ingredients:M.ingredients.filter(i=>i.supplied50),addIns:M.ingredients.filter(i=>i.supplied44),shelfItems,version:'Magic 50'};
 if(E.scene===S&&S.mode==='Potions')S.refresh();
 })();
 

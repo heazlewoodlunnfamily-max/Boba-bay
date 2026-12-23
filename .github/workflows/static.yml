@@ -24,6 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Prepare raster artwork tools
+        run: |
+          python3 -c 'from PIL import Image' || python3 -m pip install --quiet --break-system-packages Pillow==11.3.0
       - name: Bundle the complete game and verify the update
         run: |
           python3 - <<'PY'
@@ -87,7 +90,8 @@ jobs:
               assert a['url'].startswith('data:image/webp;base64,')
               payload=base64.b64decode(a['url'].split(',',1)[1], validate=True)
               assert payload[:4]==b'RIFF' and payload[8:12]==b'WEBP'
-          magic44=json.loads(Path('magic-art44.json').read_text(encoding='utf-8'))
+          from tools.prepare_magic50 import prepare
+          magic44=prepare(json.loads(Path('magic-art44.json').read_text(encoding='utf-8')))
           assert magic44['version']==43 and len(magic44['items'])==50
           assert sum(q['category']=='bottle' for q in magic44['items'])==30
           assert sum(q['category']=='ingredient' for q in magic44['items'])==20
@@ -104,6 +108,7 @@ jobs:
           assert 'B.landscape39=' in patch, 'Landscape layout missing'
           assert 'B.magic40=' in patch, 'Magic shop close-up missing'
           assert 'B.magic44=' in patch, 'Supplied potion art missing'
+          assert 'B.magic50=' in patch, 'Named ingredient collections missing'
           assert 'B.quality45=' in patch, 'Unified quality layer missing'
           assert 'B.core46=' in patch, 'Shared character rig missing'
           assert 'B.portrait47=' in patch, 'Portrait layout missing'
@@ -159,7 +164,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 49')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 50')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -531,7 +536,7 @@ jobs:
               document.documentElement.dataset.recovery31Test='passed';
               // The repaired shop: real glitter and charms, independently selected bottle finishes,
               // visible rendering changes, gifting to a friend, and reopening the saved potion.
-              const PS32=B.potion32,PSold=B.potion28;if(!PS32||PS32.ingredients.length!==53)throw Error('Complete ingredient collection missing');
+              const PS32=B.potion32,PSold=B.potion28;if(!PS32||PS32.ingredients.length!==83)throw Error('Complete ingredient collection missing');
               PSold.shop.orders=true;PSold.shop.served=false;PSold.shop.guest=0;PSold.empty();PS32.selectShelf('Glitter');
               E.hits=[];B.cloud.draw(E.ctx);
               const glitterJar=E.hits.find(h=>h.id==='p28-jar-gold_glitter');
@@ -755,6 +760,33 @@ jobs:
               if(!B.magic.lab.collection.some(q=>q.finish?.art==='magic43_bottle_02'&&q.ingredients.includes('art44_stardust')))throw Error('New potion artwork or ingredients not saved');
               document.documentElement.dataset.magic44Test='passed';
 
+              // Magic 50: every bottle is an ingredient, every add-in has its own transparent raster art.
+              const M50=B.magic50;if(!M50||M50.ingredients.length!==30||M50.addIns.length!==20)throw Error('Named ingredient catalogue incomplete');
+              await E.preload(window.__bbMagic44Pack.items.map(a=>a.key));
+              for(let a of window.__bbMagic44Pack.items){
+                let im=E.load(a.key),c50=document.createElement('canvas');c50.width=im.naturalWidth;c50.height=im.naturalHeight;let x50=c50.getContext('2d');x50.drawImage(im,0,0);
+                let pixels=x50.getImageData(0,0,c50.width,c50.height).data,clear=0,opaque=0;
+                for(let i=3;i<pixels.length;i+=4){if(pixels[i]===0)clear++;if(pixels[i]>128)opaque++}
+                if(!a.transparent50||clear<c50.width*c50.height*.04||opaque<c50.width*c50.height*.15)throw Error('Transparent sprite invalid: '+a.key)
+              }
+              MP44.shop.orders=true;MP44.shop.served=false;MP44.shop.guest=0;MP44.empty();F44.selectShelf('All');
+              if(document.querySelectorAll('#tray [data-magic50-item]').length!==30)throw Error('Thirty ingredient bottles not available');
+              if(!document.querySelector('#tray [aria-label="Calm Cloud Essence"]'))throw Error('Named bottle missing');
+              E.hits=[];B.cloud.draw(E.ctx);const jar50=E.hits.find(q=>q.id==='p28-jar-essence50_heartwish');
+              if(!jar50)throw Error('Ingredient bottle not interactive');
+              jar50.drag.start({x:jar50.x+25,y:jar50.y+25});jar50.drag.move({x:864,y:526},{moved:true});jar50.drag.end({x:864,y:526},{moved:true});
+              if(!B.magic.lab.mix.includes('essence50_heartwish'))throw Error('Dragging a new bottle did not add an ingredient');
+              F44.selectShelf('Magic add-ons');
+              if(document.querySelectorAll('#tray [data-magic50-item]').length!==20)throw Error('Twenty separate add-ins not available');
+              document.querySelector('#tray [data-magic50-item="art44_love_crystals"]').click();
+              for(let k of MP44.order().need)if(!B.magic.lab.mix.includes(k))MP44.add(k);
+              MP44.stir();const mix50=MP44.bottle();
+              if(!mix50||mix50.id!==MP44.order().id||!mix50.ingredients.includes('essence50_heartwish')||!mix50.ingredients.includes('art44_love_crystals'))throw Error('New ingredients and add-ins do not make the recipe');
+              if(B.magic.recognized(['hearts','pearls','rainbow','stars'],'friends').id!=='friends')throw Error('Legacy recipe compatibility lost');
+              B.go('map');B.recovery31.openPotions();
+              if(!B.magic.lab.collection.some(q=>q.ingredients.includes('essence50_heartwish')&&q.ingredients.includes('art44_love_crystals')))throw Error('Named ingredients did not persist');
+              document.documentElement.dataset.magic50Test='passed';
+
               const Q45=B.quality45;if(!Q45||!document.getElementById('bb-quality45-theme'))throw Error('Unified interface missing');
               await E.preload(['magic43_bottle_02','p32_shape_heart']);
               if(!E.ready('p32_shape_heart')||!Q45.raster('p32_shape_heart'))throw Error('Approved bottle thumbnail failed to decode');
@@ -929,7 +961,7 @@ jobs:
           (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
 
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 49 - Interactive furniture and unobstructed touch-first rooms')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 50 - Thirty illustrated ingredients and twenty transparent magical add-ins')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -988,6 +1020,7 @@ jobs:
           assert 'data-dressing42-test="passed"' in s, 'New dressing collection checks did not complete'
           assert 'data-spa43-test="passed"' in s, 'Illustrated pet spa checks did not complete'
           assert 'data-magic44-test="passed"' in s, 'Supplied potion artwork checks did not complete'
+          assert 'data-magic50-test="passed"' in s, 'Named ingredients and transparent add-ins checks did not complete'
           assert 'data-quality45-test="passed"' in s, 'Unified UI and direct-play checks did not complete'
           assert 'data-core46-test="passed"' in s, 'Character pose and object attachment checks did not complete'
           assert 'data-home48-test="passed"' in s, 'Interactive furniture checks did not complete'
