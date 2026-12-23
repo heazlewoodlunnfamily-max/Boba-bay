@@ -73,6 +73,23 @@ jobs:
               print('Validated all 76 illustrated decorations; retiring the old decor catalogue.')
           else:
               print('New decor pack not installed yet; keeping existing decor available.')
+          # Bundle the approved artwork directly into the app: no device import is required.
+          art33 = json.loads(Path('approved-art33.json').read_text(encoding='utf-8'))
+          art34 = [a for p in sorted(Path('art34').glob('collection-*.json')) for a in json.loads(p.read_text(encoding='utf-8'))['items']]
+          assert art33['version'] == 33 and len(art33['items']) == 90
+          assert len(art34) == 334 and len({a['key'] for a in art34}) == 334
+          assert sum(a['category']=='pet' for a in art34)==154
+          assert sum(a['category']=='finished' for a in art34)==120
+          assert sum(a['category']=='base' for a in art34)==50
+          assert sum(a['category']=='icing' for a in art34)==10
+          for a in art33['items']+art34:
+              assert a['url'].startswith('data:image/webp;base64,')
+              payload=base64.b64decode(a['url'].split(',',1)[1], validate=True)
+              assert payload[:4]==b'RIFF' and payload[8:12]==b'WEBP'
+          patch += '\n'+Path('art34-game.js').read_text(encoding='utf-8')
+          assert 'B.art34=' in patch
+          patch = 'window.__bbBundledArt33='+json.dumps(art33,separators=(',',':'))+';window.__bbBundledArt34='+json.dumps({'version':34,'items':art34},separators=(',',':'))+';\n'+patch
+          print('Bundled 424 approved furniture, animal and bakery sprites.')
           patch_hash = hashlib.sha256(patch.encode()).hexdigest()[:12]
           Path('/tmp/boba-check.js').write_text(patch, encoding='utf-8')
           subprocess.run(['node', '--check', '/tmp/boba-check.js'], check=True)
@@ -120,7 +137,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 33')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 34')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -471,10 +488,10 @@ jobs:
               if(E.scene.id!=='cloud'||B.cloud.mode!=='Potions')throw Error('Potion store could not open');
               E.hits=[];B.cloud.draw(E.ctx);
               const petArt=RC.keys.flatMap(k=>[k,'pet_'+k+'_rest','pet_'+k+'_walk_0','pet_'+k+'_swim_0']);
-              const cleanImages=await Promise.all(petArt.map(k=>new Promise(resolve=>{let im=new Image();im.onload=()=>resolve(im.naturalWidth===400&&im.naturalHeight===300);im.onerror=()=>resolve(false);im.src=window.BAY_EMBED[k]})));
+              const cleanImages=await Promise.all(petArt.map(k=>new Promise(resolve=>{let im=new Image();im.onload=()=>resolve(im.naturalWidth===ASSET_MANIFEST[k].size[0]&&im.naturalHeight===ASSET_MANIFEST[k].size[1]);im.onerror=()=>resolve(false);im.src=window.BAY_EMBED[k]})));
               if(!cleanImages.every(Boolean))throw Error('A replacement pet sprite failed to decode');
               if(window.BAY_EMBED.capy===window.BAY_EMBED.capy_baby||window.BAY_EMBED.capy===window.BAY_EMBED.capy_cream)throw Error('Capybara variants not distinct');
-              if(!window.BAY_EMBED.capy.startsWith('data:image/svg+xml'))throw Error('Low-resolution pet atlas still installed');
+              if(!window.BAY_EMBED.capy.startsWith('data:image/webp;base64,')||!ASSET_MANIFEST.capy.approved34)throw Error('Supplied capybara artwork not installed');
               document.documentElement.dataset.recovery31Test='passed';
               // The repaired shop: real glitter and charms, independently selected bottle finishes,
               // visible rendering changes, gifting to a friend, and reopening the saved potion.
@@ -523,25 +540,53 @@ jobs:
               const sh33={x:seatedHit33.x+seatedHit33.w/2,y:seatedHit33.y+seatedHit33.h/2};
               E.down(ev2(332,sh33.x,sh33.y));E.move(ev2(332,1430,850));E.up(ev2(332,1430,850));
               if(lola33.seat33)throw Error('Character cannot be taken off the seat');
-              // A small existing raster is used only as a browser-test fixture. Actual approved artwork is imported from the supplied pack.
-              const testImage33='art_cup_axo',im33=E.load(testImage33);
-              await E.preload([testImage33]);
-              if(!im33.naturalWidth||!im33.naturalHeight)throw Error('Artwork fixture unavailable');
-              const fixtures33=[];
-              for(const type of ['f','t'])for(let row=1;row<=5;row++)for(let col=1;col<=(type==='f'?8:10);col++){
-                const key='approved33_'+type+'_'+String(row).padStart(2,'0')+'_'+String(col).padStart(2,'0');
-                fixtures33.push({key,name:type==='f'?'Test flower chair '+row+' '+col:'Test room toy '+row+' '+col,category:type==='f'?'Furniture':'Toys',width:type==='f'?240:120,size:[im33.naturalWidth,im33.naturalHeight],wall:false,url:window.BAY_EMBED[testImage33]});
-              }
-              const oldItems33=h.list().length,pack33={version:33,items:fixtures33};
-              if(!A33.validPack(pack33)||A33.validPack({...pack33,items:fixtures33.slice(1)}))throw Error('Artwork validation failed');
-              if(!await A33.importPack(new File([JSON.stringify(pack33)],'art33-fixture.json',{type:'application/json'})))throw Error('Artwork import failed');
-              if(A33.count!==90||h.list().length!==oldItems33||!localStorage.getItem('boba-approved-art33'))throw Error('Artwork import lost room or failed to save');
+              // Verify the real user-approved artwork on a fresh browser, not fixture images or a manual import.
+              const oldItems33=h.list().length,pack33=window.__bbBundledArt33;
+              if(!A33.validPack(pack33)||A33.count!==90)throw Error('Bundled furniture artwork missing');
+              A33.openArt();
+              if(h.list().length!==oldItems33||localStorage.getItem('boba-approved-art33'))throw Error('Automatic artwork altered room or required local import');
               if(document.querySelectorAll('#tray .bb-art33-tile').length!==40)throw Error('Approved furniture catalogue incomplete');
               document.querySelector('#bb-sub [aria-label="Room toys"]').click();
               if(document.querySelectorAll('#tray .bb-art33-tile').length!==50)throw Error('Room toys catalogue incomplete');
               document.querySelector('#tray .bb-art33-tile').click();
-              if(!h.list().some(o=>o.key.startsWith('approved33_t_')))throw Error('Imported toy cannot be placed');
+              if(!h.list().some(o=>o.key.startsWith('approved33_t_')))throw Error('Bundled toy cannot be placed');
               document.documentElement.dataset.art33Test='passed';
+
+              // Verify every supplied image, the actual pet pose aliases and the new bakery.
+              const A34=B.art34;
+              if(!A34||!A34.installed||A34.items.length!==334||A34.animals.length!==154||A34.ready.length!==120||A34.bases.length!==50||A34.icings.length!==10)throw Error('New artwork incomplete');
+              const artCheck=await Promise.all([...pack33.items,...A34.items].map(d=>new Promise(resolve=>{let im=new Image();im.onload=()=>resolve(im.naturalWidth===d.size[0]&&im.naturalHeight===d.size[1]);im.onerror=()=>resolve(false);im.src=d.url})));
+              if(artCheck.some(x=>!x))throw Error('An approved image failed to decode');
+              if(window.BAY_EMBED.capy!==window.BAY_EMBED.pet34_1_01_02||window.BAY_EMBED.capy_baby!==window.BAY_EMBED.pet34_3_04_05)throw Error('Live pets do not use the approved art');
+              A34.openAlbum('house');
+              if(E.scene.id!=='petlooks34')throw Error('Pet wardrobe inaccessible');
+              E.hits=[];E.scene.draw(E.ctx);
+              document.querySelector('#dock [aria-label="All"]').click();
+              if(document.querySelectorAll('#tray .tile').length!==154)throw Error('Animal collection incomplete');
+              B.go('nursery');E.hits=[];B.nursery.draw(E.ctx);
+              if(!E.hits.some(a=>a.id==='nursery27-baby-0'))throw Error('Nursery baby no longer interactive');
+              B.go('cafe');B.cafe.switchMode('snack');
+              const base34=A34.bases.find(a=>a.key==='bake34_6_01_01');
+              if(!A34.chooseBase(base34)||B.cafe.snack.base34!==base34.key||B.cafe.snack.iced)throw Error('Plain cupcake selection failed');
+              const icing34=A34.icings[2];
+              if(!A34.applyIcing(icing34)||B.cafe.snack.icing34!==icing34.key)throw Error('Separate icing layer failed');
+              A34.addTopping('#f7cc69');if(!B.cafe.snack.toppings.includes('#f7cc69'))throw Error('Sprinkles failed');
+              E.hits=[];B.cafe.draw(E.ctx);
+              const bakedImage=document.createElement('canvas');bakedImage.width=250;bakedImage.height=300;const bc34=bakedImage.getContext('2d');
+              A34.renderPastry(bc34,125,265,{...B.cafe.snack,iced:false,toppings:[]},1);
+              const plain34=bc34.getImageData(0,0,250,300).data;
+              bc34.clearRect(0,0,250,300);A34.renderPastry(bc34,125,265,B.cafe.snack,1);
+              const iced34=bc34.getImageData(0,0,250,300).data;let delta34=0;
+              for(let i=0;i<plain34.length;i+=4)if(Math.abs(plain34[i]-iced34[i])+Math.abs(plain34[i+1]-iced34[i+1])+Math.abs(plain34[i+2]-iced34[i+2])+Math.abs(plain34[i+3]-iced34[i+3])>40)delta34++;
+              if(delta34<800)throw Error('Separate icing is not visible on cupcake');
+              const cook34=A34.bases.find(a=>a.key==='bake34_6_03_03');A34.chooseBase(cook34);A34.applyIcing(A34.icings[1]);
+              if(B.cafe.snack.base34!==cook34.key||!B.cafe.snack.iced)throw Error('Cookie decorating failed');
+              document.querySelector('#dock [aria-label="Finished"]').click();
+              if(document.querySelectorAll('#tray [data-bakery34]').length!==120)throw Error('Finished bakery display incomplete');
+              A34.chooseReady(A34.ready[4]);if(B.cafe.snack.ready34!==A34.ready[4].key||!B.cafe.snack.baked)throw Error('Prepared item selection failed');
+              E.hits=[];B.cafe.draw(E.ctx);B.cafe.serve();B.cafe.update(0);
+              if(!B.cafe.served)throw Error('New pastry could not be served');
+              document.documentElement.dataset.art34Test='passed';
 
 
               document.documentElement.dataset.decorTest='passed';
@@ -552,7 +597,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 33 - Natural character joints, seating and artwork import')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 34 - All approved furniture, animal and bakery artwork included')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -581,7 +626,7 @@ jobs:
           assert m and 'Magic Potions' in m.group(1), 'The direct potion scene did not open'
           print('Real browser: Magic Workshop initialised and the direct potion scene opened.')
           PY
-          timeout 90 "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --user-data-dir=/tmp/boba-decor-test --virtual-time-budget=10000 --dump-dom http://localhost:8765/_decor_test.html >/tmp/boba-decor.html 2>/tmp/boba-decor.log
+          timeout 90 "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --user-data-dir=/tmp/boba-decor-test --virtual-time-budget=18000 --dump-dom http://localhost:8765/_decor_test.html >/tmp/boba-decor.html 2>/tmp/boba-decor.log
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -602,6 +647,8 @@ jobs:
           assert 'data-recovery31-test="passed"' in s, 'Recovery checks did not complete'
           assert 'data-potion32-test="passed"' in s, 'Potion Store 32 checks did not complete'
           assert 'data-art33-test="passed"' in s, 'Art 33 checks did not complete'
+          assert 'data-art34-test="passed"' in s, 'Art 34 checks did not complete'
+          print('Real browser: 424 supplied artwork images, automatic furniture, nursery pets, independent icing and customer service passed.')
           print('Real browser: direct character seating, furniture attachment, dismount and 90-piece catalogue import passed.')
           print('Real browser: drag glitter, add charms, custom bottle pixels, finishing, customer orders and persistence passed.')
           print('Real browser: map nursery and potion entrances, nursery care and clean animal sprite decoding passed.')

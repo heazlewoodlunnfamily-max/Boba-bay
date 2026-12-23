@@ -2523,15 +2523,15 @@ function install(p){
  }
  return true
 }
-try{const saved=localStorage.getItem(storeKey);if(saved)install(JSON.parse(saved))}catch{}
+try{if(window.__bbBundledArt33)install(window.__bbBundledArt33);else{const saved=localStorage.getItem(storeKey);if(saved)install(JSON.parse(saved))}}catch{}
 function belongs(d,g){
  if(g==='All')return true;
- if(g==='Room toys')return d.key.includes('_t_')&&d.category!=='Lights'&&d.category!=='Furniture'&&d.category!=='Storage';
+ if(g==='Room toys')return d.key.includes('_t_');
  if(g==='Lighting')return d.category==='Lights';
  if(g==='Soft furnishings')return d.category==='Rugs'||/cushion|plush|beanbag|pouffe/.test(d.name.toLowerCase());
  if(g==='Storage')return d.category==='Storage';
  if(g==='Tables & kitchen')return ['Dining','Kitchen'].includes(d.category)||/desk|vanity/.test(d.name.toLowerCase());
- return ['Furniture','Bedroom','Storage','Dining','Kitchen','Rugs'].includes(d.category)&&!d.key.includes('_t_')
+ return d.key.includes('_f_')
 }
 const css=document.createElement('style');css.textContent='#bb-art33-file{display:none!important}.bb-art33-entry{border:1px solid #d9b3d8!important;background:#fff7ef!important;border-radius:17px!important;color:#835676!important;min-height:44px;padding:7px 12px;font-size:13px;font-weight:850;white-space:nowrap}.bb-art33-header{display:flex;gap:5px;align-items:center;flex-shrink:0}.bb-art33-header[hidden]{display:none!important}#tray .bb-art33-tile{touch-action:none;min-width:105px;width:105px;height:91px;background:linear-gradient(#fffaf5,#f9e9ec);border:1px solid #e6c5d9;border-radius:17px}#tray .bb-art33-tile img{width:94px;height:67px;object-fit:contain}#tray .bb-art33-tile span{font-size:11px;line-height:1.05;color:#80586f}.bb-art33-ghost{position:fixed;pointer-events:none;width:130px;height:130px;z-index:21000;object-fit:contain;transform:translate(-50%,-60%);filter:drop-shadow(0 4px 6px #78516b66)}.bb-art33-ghost[hidden]{display:none!important}@media(max-width:760px){.bb-art33-entry{min-height:37px;padding:5px 8px;font-size:11px}#tray .bb-art33-tile{min-width:79px;width:79px;height:73px}#tray .bb-art33-tile img{width:71px;height:51px}}';
 document.head.append(css);
@@ -2556,7 +2556,7 @@ function chooseFile(){input.click()}
 function openArt(){if(!approved.length){chooseFile();return}if(E.scene!==house){openRoom('bedroom')}B.world30.setPlay(false);house.category='Approved33';house.refresh()}
 function entry(n,fn){let b=button(n,fn,{aria:n});b.className='bb-art33-entry';return b}
 const header=app.querySelector('.top'),headerArt=document.createElement('div');headerArt.className='bb-art33-header';header.insertBefore(headerArt,$('quiet'));
-function refreshEntry(){headerArt.hidden=E.scene?.id!=='map';headerArt.replaceChildren(entry(approved.length?'New furniture':'Import furniture',openArt))}
+function refreshEntry(){headerArt.hidden=E.scene?.id!=='map'||!!window.__bbBundledArt33;headerArt.replaceChildren(entry(approved.length?'New furniture':'Import furniture',openArt))}
 function item(d){
  let b=tile(d.name,d.key,()=>R.makeObject(d.key));b.classList.add('bb-art33-tile');b.dataset.key=d.key;
  let start=null,mode='',skip=false;
