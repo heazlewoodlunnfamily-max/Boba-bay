@@ -246,7 +246,7 @@ function endHold(){if(hold){clearTimeout(hold.timer);clearInterval(hold.repeat);
 const down0=E.down.bind(E),move0=E.move.bind(E),up0=E.up.bind(E),cancel0=E.cancel.bind(E);
 E.down=function(e){down0(e);if(this.scene!==cafe||cafe.mode!=='drink'||cafe.tab==='Pearls & fruit')return;let hit=this.pointer?.hit,m=/^big-jar-(\d+)$/.exec(hit?.id||'');if(!m)return;let v=teaFlavours[(cafe.jarPage||0)*4+(+m[1])],p=this.pointer;if(!v)return;hold={p,fired:false};hold.timer=setTimeout(()=>{if(!hold||this.pointer!==p||p.moved)return;hold.fired=true;let pour=()=>{if(cafe.drink.layers.length<3&&!cafe.busy&&!cafe.served&&!cafe.drink.sealed)cafe.pour(v,hit.x+hit.w/2,hit.y+25)};pour();hold.repeat=setInterval(pour,940)},350)};
 E.move=function(e){move0(e);if(this.pointer?.moved)endHold();basket.classList.toggle('hot',editable()&&!!this.pointer?.moved&&rectHas(e,basket.getBoundingClientRect()))};
-E.up=function(e){let s=this.scene,a=this.pointer;if(hold?.fired&&a===hold.p)a.moved=true;endHold();basket.classList.remove('hot');if(a&&editable()&&a.moved&&s.drag?.o&&rectHas(e,basket.getBoundingClientRect())){let o=s.drag.o,recorded=s.drag.recorded;this.pointer=null;s.drag=null;removeItem(s,o,recorded);return}if(a&&!a.moved&&s===house&&paint?.scene===s&&paint.room===s.room&&s.category==='Paint'){let p=worldPoint(e);if(p){this.pointer=null;s.drag=null;if(correctSurface(s,p,paint.field)){s.snapshot();s.roomState()[paint.field]=paint.col;paint=null;save();s.refresh()}else notice(paint.field==='wall'?'Touch a wall.':'Touch the floor.');return}}up0(e)};
+E.up=function(e){let s=this.scene,a=this.pointer;if(hold?.fired&&a===hold.p)a.moved=true;endHold();basket.classList.remove('hot');if(a&&editable()&&a.moved&&s.drag?.o&&rectHas(e,(s===house?document.querySelector('#bb-home41-actions [aria-label="Put selected item away"]')||basket:basket).getBoundingClientRect())){let o=s.drag.o,recorded=s.drag.recorded;this.pointer=null;s.drag=null;removeItem(s,o,recorded);return}if(a&&!a.moved&&s===house&&paint?.scene===s&&paint.room===s.room&&s.category==='Paint'){let p=worldPoint(e);if(p){this.pointer=null;s.drag=null;if(correctSurface(s,p,paint.field)){s.snapshot();s.roomState()[paint.field]=paint.col;paint=null;save();s.refresh()}else notice(paint.field==='wall'?'Touch a wall.':'Touch the floor.');return}}up0(e)};
 E.cancel=function(){endHold();ghost.hidden=true;basket.classList.remove('hot');cancel0()};
 const nursery=window.BobaBay.nursery;
 if(nursery){let r0=nursery.refresh;nursery.refresh=function(){r0.call(this);const actions={Bottle:'feed',Rock:'rock',Nap:'sleep',Play:'play','Wake up':'wake'};for(let b of dock.children){let k=actions[b.getAttribute('aria-label')];if(!k)continue;wire(b,p=>{let idx=this.babies.findIndex(o=>Math.abs(p.x-o.x)<185&&p.y>=o.y-284&&p.y<=o.y+70);if(idx>=0){this.selected=idx;this.care(k);this.refresh();save()}})}sync()}}
@@ -1191,22 +1191,8 @@ R.refresh=function(...args){
  }
  const dock=$('dock');if(!Array.from(dock.children).some(b=>b.getAttribute('aria-label')==='Finishes'))dock.append(button('Finishes',()=>{R.category='Finishes';R.refresh()},{icon:'◇'}));
  }
- const bar=$('overlay').querySelector('.bb-tools');let o=this.selectedObj;
- if(bar&&o&&!actor(o)){
-  for(let b of [...bar.children])if(['Turn','Layer'].includes(b.getAttribute('aria-label')))b.remove();
-  let dup=button('',()=>{if(R.list().length>=80)return;R.snapshot();let n={...o,id:objUid(),x:o.x+38,y:o.y+25};detach(n);if(wallItem(n))fitWall(n,sf(o),n.x,n.y);else fitFloor(n,n.x,n.y,false);R.list().push(n);R.selected=n.id;save();R.refresh()},{type:'tool',aria:'Duplicate'});dup.textContent='⧉';dup.title='Duplicate';bar.append(dup)
- }
- let p=document.createElement('div');p.className='room24-tools';
- const action=(label,fn,active=false)=>button(label,fn,{active,aria:label});
- if(o&&!actor(o)){
-  let label=document.createElement('span');label.textContent=sf(o)==='left'?'Left wall':sf(o)==='right'?'Right wall':sf(o)==='back'?'Back wall':sf(o)==='table'?'On furniture':sf(o)==='shelf'?'On shelf':'On floor';p.append(label);
-  if(wallItem(o)&&perspective()){for(let [s,n] of [['left','Left wall'],['back','Back wall'],['right','Right wall']])p.append(action(n,()=>{R.snapshot();fitWall(o,s,s==='left'?room()[0]/2:s==='right'?W-room()[0]/2:W/2,Math.max(420,o.y));save();R.refresh()},sf(o)===s))}
-  else if(furniture(o)&&perspective())for(let [s,n] of [['left','Turn left'],['front','Face front'],['right','Turn right']])p.append(action(n,()=>{R.snapshot();o.facing=s;o.manualFacing=true;syncAll();save();R.refresh()},(o.facing||'front')===s));
-  if((tabletop(o)||softItem(o))&&!wallItem(o)){p.append(action('On furniture',()=>{let q=R.list().filter(v=>v!==o&&supported(v)&&!v.parentId&&(!/bed|sofa|chair/i.test(name(v))||softItem(o))).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];if(!q){notice('Add a table, desk or shelf first.');return}R.snapshot();let top=surfaceTop(q)[0],at=project(geometry(q),q.x,top.y);attach(o,{parent:q,q:top},at);save();R.refresh()},!!o.parentId));if(o.parentId||sf(o)==='shelf')p.append(action('On floor',()=>{R.snapshot();fitFloor(o,o.x,815,false);save();R.refresh()}))}
-  if(defs.get(o.key)?.cat==='Lights'||/neon|lamp|light/i.test(name(o)))p.append(action(o.unlit?'Light on':'Light off',()=>{R.snapshot();o.unlit=!o.unlit;save();R.refresh()}));
-  if(!wallItem(o))p.append(action('Flip',()=>{R.snapshot();o.flip=!o.flip;save();R.refresh()}))
- }else if(R.room!=='garden')p.append(action(perspective()?'Dollhouse view ✓':'Dollhouse view',toggleView,perspective()));
- if(p.children.length)$('overlay').append(p)
+ // Touch-first room: no surface, rotation, size or duplicate toolbar over the artwork.
+ $('overlay').querySelectorAll('.bb-tools,.room24-tools').forEach(el=>el.remove());
 };
 const originalOpen=D.openApproved;D.openApproved=function(){filter='All';return originalOpen()};
 const originalPlace=D.place;D.place=function(key,p=null){let result=originalPlace(key,p);let o=R.selectedObj;if(o&&p){placeAt(o,{x:p.x,y:p.y+(wallItem(o)?objectHeight(o)*.4:0)});syncAll();save();R.refresh()}return result};
@@ -1460,7 +1446,7 @@ function pick(p){
  for(let i=E.hits.length-1;i>=0;i--){let a=E.hits[i],o=byId(a.id);if(item(o)&&p.x>=a.x-pad&&p.x<=a.x+a.w+pad&&p.y>=a.y-pad&&p.y<=a.y+a.h+pad)return{o,resize:false}}
  return null
 }
-function base(){let o=g.o;g.base={x:o.x,y:o.y,w:o.w,facing:o.facing||'front',parentId:o.parentId,surface:o.surface}}
+function base(){let o=g.o;g.base={x:o.x,y:o.y,w:o.w,facing:o.facing||'front',angle:o.angle||0,manualFacing:o.manualFacing,parentId:o.parentId,surface:o.surface}}
 function one(p,mode='drag'){base();g.mode=mode;g.p0={...p};if(mode==='resize'){let q=R.quad(R.geometry(g.o));g.center=mid(q[0],q[2]);g.d0=Math.max(18,dist(p,g.center))}}
 function two(){base();let [a,b]=[...fingers.values()];g.mode='two';g.center=mid(a,b);g.d0=Math.max(12,dist(a,b));g.a0=angle(a,b)}
 function record(){if(!g.changed){house.snapshot();g.changed=true}app.classList.add('bb-direct-moving')}
@@ -1473,7 +1459,7 @@ function end(refresh=true){
  if(finished.size>64)finished.clear();
  if(refresh&&E.scene===house)house.refresh(false)
 }
-function basket(e){let b=$('bb-direct-basket');if(!b||b.hidden||!g.changed)return false;let r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
+function basket(e){let b=document.querySelector('#bb-home41-actions [aria-label="Put selected item away"]')||$('bb-direct-basket');if(!b||b.hidden||!g.changed)return false;let r=b.getBoundingClientRect();return r.width>0&&r.height>0&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
 E.down=function(e){
  finished.delete(e.pointerId);
  if(E.scene!==house||house.category==='Paint'){prev.down(e);return}
@@ -1491,7 +1477,7 @@ E.move=function(e){
   let [a,c]=[...fingers.values()],m=mid(a,c),d=Math.max(12,dist(a,c)),da=angle(a,c)-g.a0,t=Math.atan2(Math.sin(da),Math.cos(da)),dx=m.x-g.center.x,dy=m.y-g.center.y;
   if(!g.changed&&Math.abs(d-g.d0)<5&&Math.hypot(dx,dy)<5&&Math.abs(t)<.08)return;
   record();o.w=clamp(b.w*d/g.d0,38,650);
-  if(R.isFurniture(o)&&R.perspective()&&Math.abs(t)>.36){let order=['left','front','right'],i=Math.max(0,order.indexOf(b.facing));o.facing=order[(i+(t>0?1:2))%3];o.manualFacing=true}
+  if(R.isFurniture(o)&&R.perspective()){let order=['left','front','right'],i=Math.max(0,order.indexOf(b.facing));o.facing=Math.abs(t)>.36?order[(i+(t>0?1:2))%3]:b.facing;if(Math.abs(t)>.36)o.manualFacing=true;else if(b.manualFacing)o.manualFacing=true;else delete o.manualFacing}else if(!R.isWall(o)){o.angle=b.angle+t}
   if((b.parentId||b.surface==='shelf')&&Math.hypot(dx,dy)<18){R.syncAll()}
   else place(o,b.x+dx,b.y+dy,false)
  }else{
@@ -3257,17 +3243,20 @@ function emptyCatalogue(){
  B.world30.setPlay(false);house.category='EmptyTables41';house.refresh()
 }
 function refreshActions(){
- const overlay=$('overlay');let el=overlay.querySelector('#bb-home41-actions');if(el)el.remove();
+ let el=$('bb-home41-actions');if(el)el.remove();
+ app.classList.toggle('bb-touch49',E.scene===house);
  if(E.scene!==house)return;
+ $('overlay').querySelectorAll('.bb-tools,.room24-tools').forEach(v=>v.remove());
  let o=house.selectedObj;
- el=document.createElement('div');el.id='bb-home41-actions';
+ el=document.createElement('div');el.id='bb-home41-actions';el.setAttribute('aria-label','Room actions');
  if(o&&house.list().includes(o)){
   el.append(button('Put away',()=>remove(o),{icon:'×',aria:'Put selected item away'}));
   if(map41[o.key]||defs.get(o.key)?.empty41)el.append(button('Empty table',()=>clearTable(o),{icon:'✿',aria:'Empty selected table'}));
+  if(!isPerson(o)&&!isPet(o)&&/neon|lamp|light/i.test(defs.get(o.key)?.name||''))el.append(button(o.unlit?'Light on':'Light off',()=>{house.snapshot();o.unlit=!o.unlit;save();house.refresh(false)},{icon:'☼'}));
   if(o.seat33?.kind==='bed'&&B.home48){el.append(button(o.seat33.tucked?'Blanket off':'Tuck in',()=>B.home48.tuck(o),{aria:'Toggle blanket'}),button('Wake up',()=>B.home48.wake(o),{aria:'Wake up'}))}
  }
- if(house.history.length)el.append(button('Undo',()=>house.undo(),{icon:'↶',aria:'Undo room change'}));
- if(el.children.length)overlay.append(el)
+ if(house.history.some(v=>v.room===house.room))el.append(button('Undo',()=>house.undo(),{icon:'↶',aria:'Undo room change'}));
+ if(el.children.length)$('stage').after(el)
 }
 const original=house.refresh.bind(house);
 house.refresh=function(...args){
@@ -3286,5 +3275,6 @@ house.refresh=function(...args){
 const basket=$('bb-direct-basket');if(basket){basket.textContent='🗑';basket.title='Select an item, then tap to put it away'}
 const go0=E.go.bind(E);E.go=function(id){let r=go0(id);refreshActions();return r};
 B.home41={remove,clearTable,emptyCatalogue,keys:specs.map(a=>a[0]),version:'Home 41'};
+B.touch49={refresh:refreshActions,version:'Touch 49'};
 if(E.scene===house)house.refresh();
 })();

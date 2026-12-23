@@ -108,6 +108,7 @@ jobs:
           assert 'B.core46=' in patch, 'Shared character rig missing'
           assert 'B.portrait47=' in patch, 'Portrait layout missing'
           assert 'B.home48=' in patch, 'Interactive furniture missing'
+          assert 'B.touch49=' in patch, 'Touch-first room controls missing'
           assert 'B.home41=' in patch and 'B.bottles41=' in patch and 'B.bakery41=' in patch, 'Quality fixes missing'
           patch = 'window.__bbBundledArt33='+json.dumps(art33,separators=(',',':'))+';window.__bbBundledArt34='+json.dumps({'version':34,'items':art34},separators=(',',':'))+';\n'+patch
           print('Bundled 424 approved furniture, animal and bakery sprites.')
@@ -158,7 +159,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 48')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 49')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -254,18 +255,21 @@ jobs:
               h.list().length=0;
               const wall=R.makeObject('approved_decor_1_01',{x:130,y:380});
               if(wall.surface!=='left'||R.geometry(wall).sh>=0)throw Error('Left wall projection failed');
-              h.refresh();document.querySelector('.room24-tools [aria-label="Right wall"]').click();
-              if(wall.surface!=='right'||R.geometry(wall).sh<=0)throw Error('Right wall projection failed');
-              document.querySelector('.room24-tools [aria-label="Back wall"]').click();
-              if(wall.surface!=='back')throw Error('Back wall placement failed');
+              // Real drag and twist replace the retired placement buttons.
+              const ev49=(id,x,y)=>{let rect=E.canvas.getBoundingClientRect();return{pointerId:id,pointerType:'touch',button:0,clientX:rect.left+(E.offsetX+x*E.scale)*rect.width/E.canvas.width,clientY:rect.top+(E.offsetY+y*E.scale)*rect.height/E.canvas.height,preventDefault(){}}};
+              const center49=o=>{let q=R.quad(R.geometry(o));return{x:(q[0].x+q[2].x)/2,y:(q[0].y+q[2].y)/2}};
+              function drag49(o,x,y,id){E.hits=[];h.draw(E.ctx);let p=center49(o),dx=x-o.x,dy=y-o.y;E.down(ev49(id,p.x,p.y));E.move(ev49(id,p.x+dx,p.y+dy));E.up(ev49(id,p.x+dx,p.y+dy))}
+              drag49(wall,1540,wall.y,481);
+              if(wall.surface!=='right'||R.geometry(wall).sh<=0)throw Error('Direct right wall projection failed');
+              drag49(wall,836,wall.y,482);
+              if(wall.surface!=='back')throw Error('Direct back wall placement failed');
               const desk=R.makeObject('catalog_3_1',{x:820,y:790});
               if(!desk)throw Error('Furniture placement failed');
-              document.querySelector('.room24-tools [aria-label="Turn left"]').click();
-              if(desk.facing!=='left'||!R.geometry(desk).thick||R.geometry(desk).sh>=0)throw Error('Furniture orientation failed');
-              const small=R.makeObject('approved_decor_2_03');
-              const on=document.querySelector('.room24-tools [aria-label="On furniture"]');
-              if(!on)throw Error('Surface placement control missing');
-              on.click();
+              E.hits=[];h.draw(E.ctx);let d49=center49(desk);
+              E.down(ev49(483,d49.x-35,d49.y));E.down(ev49(484,d49.x+35,d49.y));E.move(ev49(484,d49.x+35,d49.y-65));E.up(ev49(484,d49.x+35,d49.y-65));E.up(ev49(483,d49.x-35,d49.y));
+              if(desk.facing!=='left'||!R.geometry(desk).thick||R.geometry(desk).sh>=0)throw Error('Direct twist furniture orientation failed');
+              const small=R.makeObject('approved_decor_2_03',{x:1300,y:900});
+              drag49(small,desk.x,desk.y-objectHeight(desk)*.67*R.geometry(desk).sy,485);
               if(small.parentId!==desk.id)throw Error('Tabletop attachment failed');
               const oldX=small.x;desk.x+=90;R.syncAll();
               if(Math.abs(small.x-oldX-90)>1)throw Error('Decor did not follow furniture');
@@ -820,6 +824,23 @@ jobs:
               if(H48.openCabinet!==null)throw Error('Fridge could not close');
               document.documentElement.dataset.home48Test='passed';
 
+              const T49=B.touch49;if(!T49)throw Error('Touch-first controls missing');
+              D.open('bedroom');B.world30.setPlay(false);h.list().length=0;
+              const t49=R.makeObject('approved33_f_01_01',{x:820,y:840});
+              h.selected=t49.id;h.refresh();
+              if(document.querySelector('#overlay .bb-tools,#overlay .room24-tools,#overlay #bb-home41-actions'))throw Error('Editing controls cover artwork');
+              const bar49=document.getElementById('bb-home41-actions');
+              if(!bar49||bar49.parentElement!==document.getElementById('app')||!bar49.querySelector('[aria-label="Put selected item away"]')||!bar49.querySelector('[aria-label="Undo room change"]'))throw Error('Single external action bar missing');
+              if(getComputedStyle(document.getElementById('bb-direct-basket')).display!=='none')throw Error('Duplicate bin visible');
+              drag49(t49,t49.x+85,t49.y,491);
+              if(Math.abs(t49.x-905)>3)throw Error('Direct furniture movement failed');
+              document.querySelector('#bb-home41-actions [aria-label="Put selected item away"]').click();
+              if(h.list().includes(t49))throw Error('Put away failed');
+              document.querySelector('#bb-home41-actions [aria-label="Undo room change"]').click();
+              if(!h.list().some(o=>o.id===t49.id))throw Error('Undo removed furniture failed');
+              B.go('map');if(document.getElementById('bb-home41-actions'))throw Error('Room actions leaked into map');
+              document.documentElement.dataset.touch49Test='passed';
+
 
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
@@ -859,6 +880,11 @@ jobs:
                 if(getComputedStyle(document.getElementById('boba-build-version')).display!=='none')throw Error('Build label crowds header');
                 for(let b of grid47.querySelectorAll('[data-room47]')){let p=b.getBoundingClientRect();if(p.width<70||p.height<50||p.right>innerWidth+1)throw Error('Room tile too small or clipped')}
                 grid47.querySelector('[data-room47="bedroom"]').click();if(E.scene!==B.house||B.house.room!=='bedroom')throw Error('Room card did not open room');
+                B.world30.setPlay(false);const portrait49=B.room24.makeObject('approved33_f_01_01',{x:820,y:840});B.house.selected=portrait49.id;B.house.refresh();
+                if(document.querySelector('#overlay .bb-tools,#overlay .room24-tools,#overlay #bb-home41-actions'))throw Error('Portrait furniture controls obscure room');
+                const action49=document.getElementById('bb-home41-actions').getBoundingClientRect(),scene49=document.getElementById('stage').getBoundingClientRect();
+                if(action49.top<scene49.bottom-1)throw Error('Room actions overlap scene');
+                checkPortrait('Decorating');
                 B.go('housemap');grid47.querySelector('[data-room47="dressing"]').click();if(E.scene.id!=='dressing')throw Error('Dressing room card did not open');
                 B.go('map');checkPortrait('World map');
                 B.go('cafe');checkPortrait('Café');if(L.active())throw Error('Landscape style applied to portrait café');
@@ -903,7 +929,7 @@ jobs:
           (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
 
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 48 - Interactive illustrated furniture, fridge storage and sleeping')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 49 - Interactive furniture and unobstructed touch-first rooms')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -965,6 +991,7 @@ jobs:
           assert 'data-quality45-test="passed"' in s, 'Unified UI and direct-play checks did not complete'
           assert 'data-core46-test="passed"' in s, 'Character pose and object attachment checks did not complete'
           assert 'data-home48-test="passed"' in s, 'Interactive furniture checks did not complete'
+          assert 'data-touch49-test="passed"' in s, 'Unobstructed room checks did not complete'
           print('Real browser: raster pet spa, bathing, grooming, costume selection and outfit persistence passed.')
           assert 'data-home36-test="passed"' in s, 'Cloud Cove navigation checks did not complete'
           print('Real browser: 424 supplied artwork images, automatic furniture, nursery pets, independent icing and customer service passed.')

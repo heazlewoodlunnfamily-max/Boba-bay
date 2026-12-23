@@ -673,3 +673,34 @@ mq.addEventListener?.('change',queue);window.addEventListener('resize',queue);wi
 B.portrait47={fit,rooms:rooms.map(r=>r.id),version:'Portrait 47'};
 if(E.scene===map)buildDirectory();fit();
 })();
+
+
+/* TOUCH 49 — let the player see the room, not its editing controls. */
+(function(){
+'use strict';
+const B=window.BobaBay;
+const css=document.createElement('style');css.id='bb-touch49-style';css.textContent=
+'#app.bb-touch49 #overlay>.bb-tools,#app.bb-touch49 #overlay>.room24-tools,#app.bb-touch49 #bb-direct-basket,#app.bb-touch49 #bb-direct-collapse{display:none!important}'+
+'#app.bb-touch49 #bb-home41-actions{position:static!important;transform:none!important;width:100%;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:5px!important;flex:0 0 auto;min-height:0;padding:0 2px;overflow-x:auto;scrollbar-width:none;z-index:auto;pointer-events:auto!important}'+
+'#app.bb-touch49 #bb-home41-actions button{height:42px!important;min-height:42px!important;min-width:44px;flex-shrink:0;padding:4px 11px!important;border-radius:13px!important;font-size:12px!important;font-weight:750!important;white-space:nowrap;box-shadow:none!important}'+
+'#app.bb-touch49 #bb-home41-actions .ico{font-size:17px!important}'+
+'#app.bb-touch49.bb-direct-moving #bb-home41-actions{visibility:visible!important}'+
+'#app.bb-touch49 #dock>button,#app.bb-touch49 #bb-sub>button{flex-shrink:0!important;max-width:none!important;white-space:nowrap!important}'+
+'#app.bb-touch49 #dock .bb-art33-entry{width:auto!important;min-width:max-content!important;flex-shrink:0!important;padding:6px 10px!important}'+
+'#app.bb-touch49 #bb-premium-carousel .bb-carousel-arrow{display:none!important}'+
+'#app.bb-touch49 #bb-premium-carousel{padding:4px!important;gap:0!important}'+
+'#app.bb-touch49 #bb-premium-carousel #tray{padding:2px!important;gap:6px!important}'+
+'#app.bb-touch49 #tray .tile>span:not(.big){height:auto!important;max-height:25px!important;min-height:24px;white-space:normal!important;overflow:hidden!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12!important}'+
+'@media (orientation:portrait){'+
+'#app.bb-touch49.bb-portrait47.bb-premium-house:not(.bb-world30-play) .top{justify-content:space-between!important;gap:5px!important}'+
+'#app.bb-touch49.bb-portrait47.bb-premium-house:not(.bb-world30-play) .top #bb-world30-quick{order:0!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;margin-left:0!important;justify-content:center!important}'+
+'#app.bb-touch49.bb-portrait47.bb-premium-house:not(.bb-world30-play) .top #bb-world30-quick .bb-world30-control{min-width:48px!important;min-height:40px!important;height:40px!important;padding:3px 8px!important}'+
+'#app.bb-touch49.bb-portrait47.bb-premium-house .top #dock{order:20!important;flex:1 0 100%!important;width:100%;min-width:0;max-width:100%;padding:2px 0!important}'+
+'#app.bb-touch49.bb-portrait47 #bb-premium-carousel{height:auto!important;min-height:100px!important;max-height:none!important}'+
+'#app.bb-touch49.bb-portrait47 #bb-premium-carousel #tray{height:98px!important;min-height:98px!important;max-height:98px!important;align-items:center!important}'+
+'#app.bb-touch49.bb-portrait47 #tray .tile{width:96px!important;min-width:96px!important;max-width:96px!important;height:93px!important;min-height:93px!important;max-height:93px!important;padding:4px!important;gap:3px!important}'+
+'#app.bb-touch49.bb-portrait47 #tray .tile img{width:86px!important;height:59px!important;max-height:59px!important}'+
+'}'+
+'@media(orientation:landscape){#app.bb-touch49 #bb-home41-actions{min-height:42px!important}#app.bb-touch49.bb-landscape39 #tray .tile img{height:43px!important;max-height:43px!important}#app.bb-touch49.bb-landscape39 #tray .tile>span:not(.big){min-height:22px;max-height:22px!important}}';
+document.head.append(css);if(E.scene===B.house)B.touch49.refresh();
+})();
