@@ -219,7 +219,7 @@ function header(id,icon,label,fn){let b=document.createElement('button');b.id=id
 const editable=()=>E.scene===house||E.scene===lagoon;
 const basket=header('bb-direct-basket','🧺','Put selected item away',()=>{let s=E.scene;if(editable()&&s.selectedObj)removeItem(s,s.selectedObj)});
 const collapse=header('bb-direct-collapse','⌄','Show or hide inventory',()=>{let hidden=root.classList.toggle('bb-hide-tray');collapse.textContent=hidden?'⌃':'⌄';collapse.setAttribute('aria-expanded',String(!hidden))});
-function removeItem(s,o,already=false){if(!o||!s.list().includes(o))return;if(!already)s.snapshot();s.list().splice(s.list().indexOf(o),1);s.motion.delete(o.id);s.poses.delete(o.id);s.selected=null;save();s.refresh()}
+function removeItem(s,o,already=false){if(s===house&&window.BobaBay.home41)return window.BobaBay.home41.remove(o,already);if(!o||!s.list().includes(o))return;if(!already)s.snapshot();s.list().splice(s.list().indexOf(o),1);s.motion.delete(o.id);s.poses.delete(o.id);s.selected=null;save();s.refresh()}
 function rectHas(e,r){return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
 function worldPoint(e){if(!rectHas(e,canvas.getBoundingClientRect()))return null;let p=E.coords(e);return p.x>=0&&p.x<=E.W&&p.y>=0&&p.y<=E.H?p:null}
 function wire(b,onDrop){if(b.dataset.bbDirect)return;b.dataset.bbDirect='yes';b.classList.add('bb-direct-drag');let start=null,mode='',skip=false;let img=b.querySelector('img'),ico=b.querySelector('.big,.ico')?.textContent||'✦';
@@ -994,7 +994,7 @@ function bounds(g){let q=quad(g),x=Math.min(...q.map(p=>p.x)),y=Math.min(...q.ma
 function surfaceTop(o){
  const n=name(o).toLowerCase(),h=objectHeight(o);
  let ratios=/wall shelf/.test(n)?[.43]:/bookcase|bookshelf|display shelf|ladder shelf|perfume shelf/.test(n)?[.48,.18]:/vanity/.test(n)?[.28]:/bed|sofa|chair/.test(n)?[.38]:[.67];
- return ratios.map(r=>({y:o.y-h*r,span:o.w*.76}));
+ return (defs.get(o.key)?.tableRatio?[defs.get(o.key).tableRatio]:ratios).map(r=>({y:o.y-h*r,span:o.w*.76}));
 }
 function studySlots(){return R.room==='study'?[.26,.74].flatMap((_,i)=>[325,452,589].map(y=>({x:i?1430:242,y,span:275}))):[]}
 function findSupport(o,p){
@@ -1487,7 +1487,7 @@ E.up=function(e){
  if(!g||!fingers.has(e.pointerId)){if(finished.delete(e.pointerId)){stop(e);return}if(!g)prev.up(e);return}
  stop(e);let id=e.pointerId,remove=fingers.size===1&&basket(e);
  fingers.delete(id);finished.add(id);
- if(remove){let list=house.list(),i=list.indexOf(g.o);if(i>=0)list.splice(i,1);house.selected=null;R.syncAll()}
+ if(remove){if(B.home41)B.home41.remove(g.o,true,false);else{let list=house.list(),i=list.indexOf(g.o);if(i>=0)list.splice(i,1);house.selected=null;R.syncAll()}}
  if(fingers.size){one([...fingers.values()][0],'drag');release(id);return}
  end();release(id)
 };
@@ -1680,19 +1680,25 @@ function glyph(c,k,x,y,r,col){
  oval(c,x,y,r*.7,r*.65,col,'#fff8ed8c',1.4);oval(c,x-r*.18,y-r*.23,r*.19,r*.14,'#ffffffa0')
 }
 /* MAGIC 40 — jewel-like glass bottles, iridescent liquid and gentle animated magic. */
+/* BOTTLES 41 — vivid glass and a larger, high-contrast display. */
+const samples41={round:'#a16bd3',heart:'#e66caa',star:'#e9ad49',moon:'#7598dc',gem:'#57bdb7'};
+function vivid41(col){
+ let n=parseInt((/^#[0-9a-f]{6}$/i.test(col||'')?col:'#bd96e4').slice(1),16),a=[n>>16,(n>>8)&255,n&255],mid=(Math.max(...a)+Math.min(...a))/2;
+ return '#'+a.map(v=>Math.round(clamp((mid+(v-mid)*1.65)*.91,25,246)).toString(16).padStart(2,'0')).join('')
+}
 function drawBottle(c,q,x,y,w,h){
  if(!q)return;
- let f={...initFinish,...(q.finish||{})},col=q.color||'#e4d2ee',sc=Math.min(w/195,h/225),ingredients=q.ingredients||[],body=new Path2D(bottleShape(f.shape)),bits=ingredients.filter(k=>lookup.has(k));
+ let f={...initFinish,...(q.finish||{})},col=vivid41(q.color||samples41[f.shape]||'#bd96e4'),sc=Math.min(w/195,h/225),ingredients=q.ingredients||[],body=new Path2D(bottleShape(f.shape)),bits=ingredients.filter(k=>lookup.has(k));
  let t=E.quiet?0:E.time*.00065,metal='#d6ad71',darkMetal='#ac8058';
  c.save();c.translate(x+w/2,y+h*.54);c.scale(sc,sc);
  if(!q.empty){let g=c.createRadialGradient(0,18,18,0,18,107);g.addColorStop(0,shade31(col,.22)+'52');g.addColorStop(.65,shade31(col,.28)+'28');g.addColorStop(1,shade31(col,.5)+'00');oval(c,0,18,107,104,g)}
  oval(c,0,88,64,7,'#75527727');
- c.fillStyle=grad(c,-82,-76,164,142,['#fff9f7',shade31(col,.55),'#eee3f7',shade31(col,-.18)]);c.fill(body);
- c.strokeStyle='#a587b1';c.lineWidth=3.2;c.stroke(body);
+ c.fillStyle=grad(c,-82,-76,164,142,['#fff9f7',shade31(col,.38),shade31(col,.24),shade31(col,-.25)]);c.fill(body);
+ c.strokeStyle='#695079';c.lineWidth=4.7;c.stroke(body);
  c.save();c.clip(body);
  if(!q.empty){
-  let fillY=-24;
-  c.fillStyle=grad(c,-66,-27,126,108,[shade31(col,.48),col,shade31(col,-.09),'#b9a2df']);c.fillRect(-103,fillY,206,116);
+  let fillY=-36;
+  c.fillStyle=grad(c,-66,-27,126,108,[shade31(col,.34),col,shade31(col,-.13),shade31(col,-.23)]);c.fillRect(-103,fillY,206,116);
   let pearl=c.createRadialGradient(-24,-4,3,0,29,92);pearl.addColorStop(0,'#fff8d9a0');pearl.addColorStop(.35,'#fff9f348');pearl.addColorStop(.75,'#d2baf150');pearl.addColorStop(1,'#a784d800');c.fillStyle=pearl;c.fillRect(-100,-45,200,140);
   oval(c,0,fillY,84,10,shade31(col,.48),'#fff9f0b0',1.5);
   // Delicate ribbons of colour, below the glass surface.
@@ -1701,17 +1707,17 @@ function drawBottle(c,q,x,y,w,h){
   let decorations=bits.filter(k=>glitter(lookup.get(k))||charm(lookup.get(k))||/foam|bubble|pearl|jelly/.test(k));
   for(let i=0;i<Math.min(36,decorations.length*4);i++){let item=lookup.get(decorations[i%decorations.length]),xx=-52+(i*31%104),yy=fillY+12+(i*19%78)+Math.sin(t+i)*2.2;
    let color=item.id==='rainbow_glitter'?['#f49cc9','#ffe396','#b7dfc9','#a5d6f5','#d2b2f1'][i%5]:item.color;
-   if(glitter(item)){c.save();c.shadowColor='#fff5e0';c.shadowBlur=3;glyph(c,'star',xx,yy,2.5+i%4,color);c.restore()}
-   else{glyph(c,item.shape,xx,yy,5.5+i%3*1.8,color);oval(c,xx-1,yy-2,1.2,1.2,'#fff9eaaa')}
+   if(glitter(item)){c.save();c.shadowColor='#fff5e0';c.shadowBlur=3;glyph(c,'star',xx,yy,4+i%4,shade31(color,.2));c.restore()}
+   else{glyph(c,item.shape,xx,yy,8+i%3*2,shade31(color,.14));oval(c,xx-1,yy-2,1.2,1.2,'#fff9eaaa')}
   }
  }else{c.fillStyle='#fffaf235';c.fillRect(-100,-100,200,200)}
  // Reflections stay inside the true bottle silhouette, including the crescent and star.
  c.fillStyle=grad(c,-82,0,164,0,['#fffdf3b0','#ffffff00','#ffffff00','#f6f1ff58','#a17eb020']);c.fillRect(-100,-98,200,195);
- c.beginPath();c.moveTo(-50,-38);c.quadraticCurveTo(-70,-5,-54,32);c.strokeStyle='#fffdf8ba';c.lineWidth=5;c.lineCap='round';c.stroke();
+ c.beginPath();c.moveTo(-50,-38);c.quadraticCurveTo(-70,-5,-54,32);c.strokeStyle='#fffdf8ef';c.lineWidth=6.5;c.lineCap='round';c.stroke();
  c.beginPath();c.moveTo(50,8);c.quadraticCurveTo(65,37,43,59);c.strokeStyle='#fff7e986';c.lineWidth=2.5;c.stroke();
  if(f.shape==='gem'||f.shape==='star'){c.strokeStyle='#fff8e7a0';c.lineWidth=1.8;c.beginPath();c.moveTo(-65,-20);c.lineTo(-31,34);c.lineTo(-45,77);c.moveTo(65,-20);c.lineTo(31,34);c.lineTo(45,77);c.stroke()}
  c.restore();
- c.strokeStyle='#fff8ef86';c.lineWidth=1.2;c.stroke(body);
+ c.strokeStyle='#695079';c.lineWidth=3.6;c.stroke(body);
  if(f.label!=='none'){
   let label=new Path2D('M0 6Q18 5 21 21Q25 37 0 49Q-25 37 -21 21Q-18 5 0 6Z');
   c.fillStyle=grad(c,-20,6,40,43,['#fffaf1','#f7e1c7']);c.fill(label);c.strokeStyle=metal;c.lineWidth=1.8;c.stroke(label);
@@ -1720,7 +1726,7 @@ function drawBottle(c,q,x,y,w,h){
  }
  // Faceted, polished cap and a separate gold neck collar.
  let cap=colors[f.seal]||colors.cork;
- rounded(c,-27,-77,54,17,6,grad(c,-27,-77,54,0,['#a97d62','#fff0b7',metal,'#bb8d61']),'#b78d69',1.7);
+ rounded(c,-30,-78,60,19,6,grad(c,-27,-77,54,0,['#a97d62','#fff0b7',metal,'#bb8d61']),'#b78d69',1.7);
  if(f.seal==='cork'){
   shape(c,'M-20 -96Q0 -102 20 -96L19 -76H-19Z',grad(c,-20,-96,40,20,['#f1cf9d','#d4a36f','#b98455']),darkMetal,1.6);
   for(let i=0;i<9;i++)oval(c,-15+i*4,-91+(i*7%12),.8,.6,'#8f663f65')
@@ -1734,12 +1740,25 @@ function drawBottle(c,q,x,y,w,h){
   oval(c,0,-51,7,7,shade31(k,.32),'#ad89ac',1.5);
   c.save();c.translate(11,-48);c.strokeStyle=metal;c.lineWidth=1.6;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(18,8,14,23);c.stroke();glyph(c,'star',14,26,8,'#ffdf91');c.restore();
  }
- if(!q.empty){c.save();c.globalAlpha=E.quiet?.7:.7+.15*Math.sin(t*2);sparkle(c,-69,-15,6,'#fff4ce');sparkle(c,61,43,5,'#fff8e8');c.restore()}
+ if(!q.empty){c.save();c.globalAlpha=E.quiet?.7:.7+.15*Math.sin(t*2);sparkle(c,-73,-15,9,'#fff4ce');sparkle(c,67,43,7,'#fff8e8');c.restore()}
  c.restore()
 }
+const thumbs41=new Map();
+function thumb41(q,stable=null){
+ let sig=JSON.stringify([q.id,q.color,q.ingredients,q.finish,!!q.empty]),h=2166136261;
+ for(let i=0;i<sig.length;i++)h=Math.imul(h^sig.charCodeAt(i),16777619);
+ let key=stable||'p41_saved_'+(h>>>0).toString(36);
+ if(thumbs41.get(key)===sig)return key;
+ let cv=document.createElement('canvas');cv.width=240;cv.height=270;drawBottle(cv.getContext('2d'),q,3,3,234,262);
+ ASSET_MANIFEST[key]={file:key+'.png',size:[240,270]};BAY_EMBED[key]=cv.toDataURL('image/png');E.images.delete(key);thumbs41.set(key,sig);
+ return key
+}
+function sample41(k){return{id:'free',color:samples41[k],ingredients:['gold_glitter','star_charm'],finish:{shape:k,seal:'gold',label:'none',ribbon:'none'}}}
+function pedestal41(c,x,y,w,h){rounded(c,x,y,w,h,23,grad(c,x,y,0,h,['#a58bbb','#8d70a9','#735887']),'#b7a0cc',3);oval(c,x+w/2,y+h-17,w*.39,13,'#e3c1e4','#f4d9a1',2);for(let i=0;i<4;i++)sparkle(c,x+w*(.12+(i*37%76)/100),y+h*(.12+(i*23%62)/100),5+i%3,'#fff1c6')}
+const preview41={x:1090,y:413,w:207,h:285};
 function finishArt(k,v){
  let id='p32_'+k+'_'+v,co=colors[v]||'#d3b4e6',body='';
- if(k==='shape')body='<path d="'+bottleShape(v)+'" fill="#efe1f6" stroke="#ad8ab4" stroke-width="4"/><rect x="-27" y="-92" width="54" height="22" rx="7" fill="#e3ba90" stroke="#b89293" stroke-width="3"/>';
+ if(k==='shape')return thumb41(sample41(v),id);
  else if(k==='seal')body='<rect x="-34" y="-24" width="68" height="48" rx="10" fill="'+co+'" stroke="#af8aa3" stroke-width="3"/><path d="M-24 -15Q0 -24 25 -15" fill="none" stroke="#fff5e9" stroke-width="6" stroke-linecap="round"/>';
  else if(k==='ribbon')body=v==='none'?'<path d="M-28 -28L28 28M28 -28L-28 28" stroke="#bc94b7" stroke-width="8" stroke-linecap="round"/>':'<path d="M-4 -6Q-55 -47 -55 -6Q-53 26 -4 5M4 -6Q55 -47 55 -6Q53 26 4 5" fill="'+co+'" stroke="#af8aa3" stroke-width="3"/><circle r="9" fill="#fff0e9" stroke="#af8aa3" stroke-width="3"/>';
  else{let mark=v==='heart'?'♥':v==='star'?'★':v==='moon'?'☾':v==='flower'?'✿':v==='none'?'×':'♡';body='<circle r="45" fill="#fff6e9" stroke="#d2b2cb" stroke-width="3"/><text x="0" y="18" font-family="sans-serif" font-size="54" text-anchor="middle" fill="#b589c1">'+mark+'</text>'}
@@ -1780,7 +1799,7 @@ S.refresh=function(){
  if(shop.orders)d.push(a(shop.served?'Next friend':'Give potion','♡',shop.served?next:()=>give()));
  let z=a(zoomed40()?'Back to shop':'Close-up','⊕',()=>{setZoom40(zoomed40()?1:1.9,shop.tab==='Finish'||shop.tab==='Bottles'?'bottle':'pot');S.refresh()},zoomed40());z.dataset.magic40zoom='1';d.push(z);
  d.push(...['Ingredients','Glitter','Charms','Recipes','Finish','Bottles'].map((k,i)=>a(k,['✿','✧','♡','▤','♧','▣'][i],()=>{shop.tab=k;if(['Ingredients','Glitter','Charms'].includes(k)){shelf=k==='Ingredients'?'All':k;shop.page=0}if(k==='Finish')openFinish(!L.mix.length?L.selected:-1);else this.refresh()},shop.tab===k)),a('Stir','↻',stir),a('Bottle it','♧',bottle),a('Undo','↶',()=>M.undo()),a('New mix','＋',empty));
- let t=shop.tab==='Recipes'?[free,...M.recipes].map(r=>itemTile(r.name+(r.subtitle?' '+r.subtitle:''),r.key,()=>select(r.id))):shop.tab==='Bottles'?L.collection.map((q,i)=>itemTile(recipe(q.id).name,recipe(q.id).key,()=>{M.replay(i);openFinish(i)},p=>{if(toFriend(p))give(i)})):shop.tab==='Finish'?[...Object.keys(finishOptions).map(k=>a(({shape:'Shape',seal:'Cap',ribbon:'Bow',label:'Label'})[k],'',()=>{finTab=k;this.refresh()},finTab===k)),...finishOptions[finTab].map(([v,n])=>{let k='p32_'+finTab+'_'+v,b=itemTile(n,k,()=>setFinish(finTab,v),p=>{if(inBottle40(p))setFinish(finTab,v)});if(draft[finTab]===v)b.setAttribute('aria-pressed','true');return b})]:shelfItems().map(i=>itemTile(i.name,i.key,()=>add(i.id),p=>{if(inPot(p))add(i.id,p)}));
+ let t=shop.tab==='Recipes'?[free,...M.recipes].map(r=>itemTile(r.name+(r.subtitle?' '+r.subtitle:''),r.key,()=>select(r.id))):shop.tab==='Bottles'?L.collection.map((q,i)=>itemTile(recipe(q.id).name,thumb41(q),()=>{M.replay(i);setZoom40(1.7,'bottle');openFinish(i)},p=>{if(toFriend(p))give(i)})):shop.tab==='Finish'?[...Object.keys(finishOptions).map(k=>a(({shape:'Shape',seal:'Cap',ribbon:'Bow',label:'Label'})[k],'',()=>{finTab=k;this.refresh()},finTab===k)),...finishOptions[finTab].map(([v,n])=>{let k='p32_'+finTab+'_'+v,b=itemTile(n,k,()=>setFinish(finTab,v),p=>{if(inBottle40(p))setFinish(finTab,v)});if(draft[finTab]===v)b.setAttribute('aria-pressed','true');return b})]:shelfItems().map(i=>itemTile(i.name,i.key,()=>add(i.id),p=>{if(inPot(p))add(i.id,p)}));
  controls('Magic Potions',d,t);
 };
 S.switch=function(k){if(k!=='Potions')setZoom40(1);if(k==='Potions'&&shop.orders&&!L.mix.length&&!shop.served)M.chooseRecipe(order().id);return prior.switch(k)};
@@ -1845,10 +1864,10 @@ function pot(c){
 }
 function drawOutput(c){
  let q=M.selectedPotion(),preview=L.mix.length?{id:M.recognized().id,color:potionColor(),ingredients:L.mix,finish:draft}:q;
- rounded(c,1092,425,145,221,26,'#fff6e9e8','#d6b4cc',3);
- if(preview)bottleImg(preview,1094,434,140,142);else bottleImg({id:'free',color:'#e8d5ef',empty:true,finish:draft},1094,434,140,142);
- rounded(c,1099,582,131,48,18,'#ead2e9','#c79acb',2);txt(c,L.mix.length?'Bottle it':q?'My bottle':'Bottle',1164,605,19);
- E.hit('p28-bottle',1092,425,145,221,()=>{if(L.mix.length)bottle();else if(q)openFinish(L.selected)},{start:p=>{if(q)shop.drag={key:recipe(q.id).key,p,kind:'bottle'}},move:(p,a)=>{if(a.moved&&q)shop.drag={key:recipe(q.id).key,p,kind:'bottle'}},end:(p,a)=>{shop.drag=null;if(a.moved&&toFriend(p))give()},cancel:()=>{shop.drag=null}});
+ rounded(c,1090,413,207,285,24,'#fff5ed','#d6b4cc',3);pedestal41(c,1100,423,187,216);
+ bottleImg(preview||{id:'free',color:samples41[draft.shape],empty:true,finish:draft},1100,424,187,210);
+ rounded(c,1100,646,187,43,17,'#ead2e9','#b98ec1',2);txt(c,L.mix.length?'Bottle it':q?'My bottle':'Choose bottle',1194,668,20);
+ E.hit('p28-bottle',1090,413,207,285,()=>{if(L.mix.length)bottle();else{setZoom40(1.7,'bottle');openFinish(q?L.selected:-1)}},{start:p=>{if(q)shop.drag={key:thumb41(q),p,kind:'bottle'}},move:(p,a)=>{if(a.moved&&q)shop.drag={key:thumb41(q),p,kind:'bottle'}},end:(p,a)=>{shop.drag=null;if(a.moved&&toFriend(p))give()},cancel:()=>{shop.drag=null}});
 }
 function finishingBench(c){
  // Visible workbench below the mixing pot: pick a shape, seal, bow or label without leaving the store.
@@ -1882,7 +1901,7 @@ function panel40(c){
   rounded(c,942,770,174,48,21,'#ead1ef','#c49acb',2);txt(c,'Bottle it',1029,794,23);E.hit('magic40-fill',942,770,174,48,()=>{if(L.mix.length)bottle();else{focus40='bottle'}});
  }else{
   let q=L.mix.length?{id:M.recognized().id,color:potionColor(),ingredients:L.mix,finish:draft}:M.selectedPotion()||{id:'free',color:'#e6d3ed',empty:true,finish:draft};
-  let hh=288+zoom40*70,ww=hh*.94;drawBottle(c,q,cx-ww/2,468-hh/2,ww,hh);
+  pedestal41(c,665,205,538,538);let hh=Math.min(510,346+zoom40*56),ww=hh*.94;drawBottle(c,q,cx-ww/2,473-hh/2,ww,hh);
   E.hit('magic40-bottle',650,218,566,510,()=>openFinish(L.mix.length?-1:L.selected),{start:()=>{},move:()=>{},end:(p,a)=>{if(a.moved&&toFriend(p))give()}});
   rounded(c,680,770,178,48,21,'#fff7eb','#d1a9ce',2);txt(c,'Decorate',769,794,22);E.hit('magic40-decorate',680,770,178,48,()=>openFinish(L.mix.length?-1:L.selected));
   rounded(c,875,770,310,48,21,'#ead1ef','#c49acb',2);txt(c,L.mix.length?'Bottle it':shop.orders?'Give potion':'Back to shop',1030,794,22);E.hit('magic40-complete',875,770,310,48,()=>{if(L.mix.length)bottle();else if(shop.orders)give();else setZoom40(1)});
@@ -1907,6 +1926,7 @@ S.draw=function(c){if(this.mode!=='Potions')return prior.draw(c);
 B.potion28={shop,visitors:friends,order,next,toggle,select,add,stir,bottle,give,empty};
 B.potion32={finishOptions,draft,setFinish,openFinish,drawBottle,ingredients:M.ingredients,shop,selectShelf:k=>{shelf=k;shop.tab=k==='All'?'Ingredients':k;shop.page=0;S.refresh()}};
 B.magic40={setZoom:setZoom40,get zoom(){return zoom40},get focus(){return focus40},drawBottle,inPot,version:'Magic 40'};
+B.bottles41={thumb:thumb41,sample:sample41,preview:preview41};
 if(E.scene===S&&S.mode==='Potions')S.refresh();
 })();
 
@@ -2866,4 +2886,97 @@ E.move=function(e){
 E.up=function(e){fingers.delete(e.pointerId);if(owned.has(e.pointerId)){pinch=null;e.preventDefault();release(e.pointerId);return}return previous.up(e)};
 E.cancel=function(){fingers.clear();pinch=null;owned.clear();return previous.cancel()};
 cv.addEventListener('lostpointercapture',e=>{if(owned.delete(e.pointerId)){e.stopImmediatePropagation();fingers.delete(e.pointerId);pinch=null}},true);
+})();
+
+
+/* HOME 41 — empty furniture, independent tabletop pieces and safe, undoable removal. */
+(function(){
+'use strict';
+const B=window.BobaBay,R=B.room24,app=$('app'),map41={
+ 'approved33_f_01_06':'empty41_coffee','approved33_f_01_07':'empty41_side','approved33_f_03_05':'empty41_tea','approved33_f_03_06':'empty41_dining','approved33_f_03_03':'empty41_desk','approved33_t_02_04':'empty41_mini'
+};
+const specs=[
+ ['empty41_coffee','Empty coffee table','oval',310,'#f9dfca','#e5a98c',.69],
+ ['empty41_side','Empty heart side table','side',210,'#f8e0d3','#e7b1a4',.73],
+ ['empty41_tea','Empty scalloped tea table','tea',320,'#f6cbdf','#d896c0',.72],
+ ['empty41_dining','Empty wooden dining table','dining',410,'#f7c58b','#d8a06d',.76],
+ ['empty41_desk','Empty pastel desk','desk',360,'#e4c7ee','#bd96d0',.78],
+ ['empty41_mini','Empty little round table','oval',165,'#f9e6cd','#d9ad89',.69]
+];
+function tableArt(kind,col,shade){
+ let wood='#b77f56',edge='#a67569',body='';
+ let leg=(x,y,w=20,lean=0)=>'<path d="M'+x+' '+y+'l'+w+' 0 '+lean+' 104q-4 7 -15 4Z" fill="url(#wood)" stroke="'+wood+'" stroke-width="3" stroke-linejoin="round"/>';
+ if(kind==='oval'||kind==='side'||kind==='tea'){
+  body+='<ellipse cx="150" cy="210" rx="112" ry="10" fill="#a3798e" opacity=".14"/>';
+  if(kind==='tea')body+='<path d="M128 85Q144 144 121 183Q150 194 179 183Q156 144 172 85Z" fill="url(#wood)" stroke="'+wood+'" stroke-width="3"/><ellipse cx="150" cy="195" rx="62" ry="17" fill="url(#wood)" stroke="'+wood+'" stroke-width="3"/>';
+  else body+=leg(60,94,24,-10)+leg(218,94,24,7)+leg(132,91,18,2);
+  if(kind==='side')body+='<path d="M51 75Q150 110 249 75L239 132Q150 153 61 132Z" fill="url(#body)" stroke="'+edge+'" stroke-width="3"/><path d="M66 103Q150 122 234 103" fill="none" stroke="#c997a1" stroke-width="3"/><path d="M150 123C123 109 140 99 150 109C160 99 177 109 150 123Z" fill="#ea98b8" stroke="#bd8198" stroke-width="2"/>';
+  body+='<path d="M23 62Q150 17 277 62L277 82Q268 113 150 118Q32 113 23 82Z" fill="url(#body)" stroke="'+edge+'" stroke-width="4"/>';
+  if(kind==='tea')body+='<path d="M24 77Q35 105 49 93Q65 114 81 100Q98 119 115 104Q132 123 150 106Q168 123 185 104Q202 119 219 100Q235 114 251 93Q265 105 276 77" fill="none" stroke="#b97a9f" stroke-width="3"/>';
+  body+='<ellipse cx="150" cy="61" rx="127" ry="39" fill="url(#top)" stroke="'+edge+'" stroke-width="4"/><path d="M43 54Q150 1 257 54" fill="none" stroke="#fff8ec" stroke-width="5" stroke-linecap="round"/>';
+ }else{
+  body+='<ellipse cx="150" cy="209" rx="125" ry="9" fill="#9a718b" opacity=".13"/>'+leg(40,87,24,-6)+leg(239,87,24,6)+leg(88,85,18,1);
+  if(kind==='desk')body+='<rect x="185" y="85" width="75" height="107" rx="9" fill="url(#body)" stroke="'+edge+'" stroke-width="3"/><path d="M190 119H255M190 153H255" stroke="#a77fa6" stroke-width="2"/>'+[104,137,172].map(yy=>'<path d="M222 '+yy+'c-14 -10 -5 -17 0 -10 5 -7 14 0 0 10Z" fill="#f7d08f" stroke="#b78b5e" stroke-width="1.7"/>').join('');
+  body+='<path d="M22 56L55 21H247L278 56V83Q276 92 266 92H34Q23 92 22 83Z" fill="url(#body)" stroke="'+edge+'" stroke-width="3.5"/><path d="M22 56L55 21H247L278 56Q150 76 22 56Z" fill="url(#top)" stroke="'+edge+'" stroke-width="3.5"/><path d="M64 32H236M48 44H252" stroke="#fdf3db" stroke-width="2.5" opacity=".75"/><path d="M28 57Q150 69 271 57" fill="none" stroke="#fff7e8" stroke-width="4"/>';
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="224" viewBox="0 0 300 224"><defs><linearGradient id="body" x2="0" y2="1"><stop stop-color="'+col+'"/><stop offset="1" stop-color="'+shade+'"/></linearGradient><linearGradient id="top" x2="0" y2="1"><stop stop-color="#fff4e2"/><stop offset=".72" stop-color="'+col+'"/><stop offset="1" stop-color="'+col+'"/></linearGradient><linearGradient id="wood" x2="1" y2="0"><stop stop-color="#f5d19c"/><stop offset=".55" stop-color="#e5b57f"/><stop offset="1" stop-color="#c68c5c"/></linearGradient></defs>'+body+'</svg>'
+}
+for(let [key,name,kind,width,col,shade,ratio] of specs){
+ const svg=tableArt(kind,col,shade);ASSET_MANIFEST[key]={file:key+'.svg',size:[300,224]};BAY_EMBED[key]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);addDef(key,name,'Dining',width);
+ let d=defs.get(key);d.tableRatio=ratio;d.empty41=true
+}
+const children=o=>house.list().filter(q=>q.parentId===o.id);
+function remove(o,recorded=false,refresh=true){
+ let list=house.list();if(!o||!list.includes(o))return false;
+ if(!recorded)house.snapshot();
+ for(let q of list.filter(q=>q.parentId===o.id||q.heldBy===o.id||q.seat33?.id===o.id)){
+  delete q.heldBy;delete q.hand;delete q.seat33;house.poses.delete(q.id);R.fitFloor(q,q.x,Math.max(o.y+18,q.y),false)
+ }
+ // Stored cupboard contents survive removal of the cupboard itself.
+ const stored=house.roomState().world30Storage?.[o.id];
+ if(Array.isArray(stored)){for(let q of stored){if(!defs.has(q.key)||list.some(v=>v.id===q.id))continue;delete q.heldBy;delete q.hand;R.fitFloor(q,q.x,o.y+20,false);list.push(q)}delete house.roomState().world30Storage[o.id]}
+ list.splice(list.indexOf(o),1);house.motion.delete(o.id);house.poses.delete(o.id);house.selected=null;
+ R.syncAll();B.world30.syncHeld();B.world30.syncSeats();save();if(refresh)house.refresh(false);return true
+}
+function clearTable(o){
+ if(!o||!house.list().includes(o)||(!map41[o.key]&&!defs.get(o.key)?.empty41))return false;
+ house.snapshot();let list=house.list();
+ for(let q of children(o)){list.splice(list.indexOf(q),1);house.motion.delete(q.id);house.poses.delete(q.id)}
+ if(map41[o.key])o.key=map41[o.key];
+ house.selected=o.id;R.syncAll();save();house.refresh(false);return true
+}
+const css=document.createElement('style');css.textContent='#bb-home41-actions{position:absolute;left:10px;bottom:10px;display:flex;gap:5px;z-index:30;pointer-events:none}#bb-home41-actions button{pointer-events:auto;background:#fff8efef;border:1px solid #d9b8d1;border-radius:17px;min-height:44px;padding:7px 11px;color:#81546f;font-size:13px;font-weight:850;box-shadow:0 2px 6px #79516e24}#app.bb-direct-moving #bb-home41-actions{visibility:hidden}#bb-home41-actions[hidden]{display:none!important}#bb-home41-actions .ico{font-size:19px}';document.head.append(css);
+function emptyCatalogue(){
+ B.world30.setPlay(false);house.category='EmptyTables41';house.refresh()
+}
+function refreshActions(){
+ const overlay=$('overlay');let el=overlay.querySelector('#bb-home41-actions');if(el)el.remove();
+ if(E.scene!==house)return;
+ let o=house.selectedObj;
+ el=document.createElement('div');el.id='bb-home41-actions';
+ if(o&&house.list().includes(o)){
+  el.append(button('Put away',()=>remove(o),{icon:'×',aria:'Put selected item away'}));
+  if(map41[o.key]||defs.get(o.key)?.empty41)el.append(button('Empty table',()=>clearTable(o),{icon:'✿',aria:'Empty selected table'}));
+ }
+ if(house.history.length)el.append(button('Undo',()=>house.undo(),{icon:'↶',aria:'Undo room change'}));
+ if(el.children.length)overlay.append(el)
+}
+const original=house.refresh.bind(house);
+house.refresh=function(...args){
+ let cat=this.category==='EmptyTables41';if(cat)this.category='Approved33';original(...args);if(cat)this.category='EmptyTables41';
+ let dock=$('dock');if(!B.world30.play){let bt=button('Empty tables',emptyCatalogue,{icon:'▤',active:cat,aria:'Empty tables'});dock.insertBefore(bt,dock.children[2]||null)}
+ if(cat){
+  $('bb-sub')?.replaceChildren();
+  const tray=$('tray');tray.replaceChildren(...specs.map(([key,name])=>{let b=tile(name,key,()=>R.makeObject(key)),pt=null,moved=false,skip=false;b.dataset.empty41=key;b.style.touchAction='none';
+   b.addEventListener('pointerdown',e=>{pt={id:e.pointerId,x:e.clientX,y:e.clientY,scroll:tray.scrollLeft};moved=false;skip=false;try{b.setPointerCapture(e.pointerId)}catch{}});
+   b.addEventListener('pointermove',e=>{if(!pt||pt.id!==e.pointerId)return;let dx=e.clientX-pt.x,dy=e.clientY-pt.y;if(Math.hypot(dx,dy)>9){moved=true;if(Math.abs(dx)>Math.abs(dy)*1.6&&Math.abs(dy)<25)tray.scrollLeft=pt.scroll-dx}});
+   b.addEventListener('pointerup',e=>{if(!pt)return;let r=E.canvas.getBoundingClientRect();if(moved){skip=true;if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)R.makeObject(key,E.coords(e))}pt=null});
+   b.addEventListener('pointercancel',()=>{pt=null});b.addEventListener('click',e=>{if(skip){skip=false;e.preventDefault();e.stopImmediatePropagation()}},true);return b}))
+ }
+ refreshActions()
+};
+const basket=$('bb-direct-basket');if(basket){basket.textContent='🗑';basket.title='Select an item, then tap to put it away'}
+const go0=E.go.bind(E);E.go=function(id){let r=go0(id);refreshActions();return r};
+B.home41={remove,clearTable,emptyCatalogue,keys:specs.map(a=>a[0]),version:'Home 41'};
+if(E.scene===house)house.refresh();
 })();

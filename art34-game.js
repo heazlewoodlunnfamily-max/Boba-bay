@@ -92,22 +92,44 @@ function dims(d){
 function frosting(d,w,h,top){
  const f=E.load(d.icing34||icingByColor.get(d.icing)||icings[1].key);
  let fw=w*1.02,fh=fw*(f.naturalHeight||ASSET_MANIFEST[d.icing34||icings[1].key]?.size?.[1]||100)/(f.naturalWidth||ASSET_MANIFEST[d.icing34||icings[1].key]?.size?.[0]||120);
- return{image:f,w:fw,h:fh,x:-fw/2,y:top+h*.38-fh}
+ return{image:f,w:fw,h:fh,x:-fw/2,y:top+h*.53-fh}
 }
-function decorationArea(d){let {w,h,top}=dims(d);
+function decorationArea(d){let {k,w,h,top}=dims(d);
  if(d.kind==='Cupcake'){let f=frosting(d,w,h,top);return d.iced?{cx:0,cy:f.y+f.h*.64,rx:f.w*.34,ry:f.h*.27}:{cx:0,cy:top+h*.24,rx:w*.33,ry:h*.15}}
  if(d.kind==='Cake')return{cx:w*.015,cy:top+h*.24,rx:w*.31,ry:h*.105};
- if(d.kind==='Donut')return{cx:0,cy:top+h*.43,rx:w*.37,ry:h*.29,ring:true};
- return{cx:0,cy:top+h*.43,rx:w*.34,ry:h*.29}
+ if(d.kind==='Donut')return{cx:0,cy:top+h*.43,rx:w*.37,ry:h*.29,ring:true,k,w,h,top,kind:d.kind};
+ return{cx:0,cy:top+h*.43,rx:w*.34,ry:h*.29,k,w,h,top,kind:d.kind}
 }
-function inDecor(a,x,y){let r=((x-a.cx)/a.rx)**2+((y-a.cy)/a.ry)**2;return r<=1.02&&(!a.ring||r>.20)}
+function inDecor(a,x,y){let r=((x-a.cx)/a.rx)**2+((y-a.cy)/a.ry)**2;return r<=1.02&&(!a.ring||r>.20)&&(!a.k||inside41(a.k,(x+a.w/2)/a.w,(y-a.top)/a.h,a.kind,.035))}
+/* BAKERY 41 — continuous, shape-accurate icing on the original whole pastry. */
+const masks41=new Map();
+function mask41(k){
+ if(masks41.has(k))return masks41.get(k);
+ let im=E.load(k);if(!im.complete||!im.naturalWidth)return null;
+ let cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;
+ let c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0);let w=cv.width,h=cv.height,data=c.getImageData(0,0,w,h).data,dist=new Float32Array(w*h);
+ for(let i=0;i<dist.length;i++)dist[i]=data[i*4+3]>210&&i%w>0&&i%w<w-1&&i>=w&&i<(h-1)*w?1e4:0;
+ for(let yy=1;yy<h-1;yy++)for(let x=1;x<w-1;x++){let i=yy*w+x;dist[i]=Math.min(dist[i],dist[i-1]+1,dist[i-w]+1,dist[i-w-1]+1.414,dist[i-w+1]+1.414)}
+ for(let yy=h-2;yy>0;yy--)for(let x=w-2;x>0;x--){let i=yy*w+x;dist[i]=Math.min(dist[i],dist[i+1]+1,dist[i+w]+1,dist[i+w-1]+1.414,dist[i+w+1]+1.414)}
+ const m={w,h,dist};masks41.set(k,m);return m
+}
+function inside41(k,u,v,kind,extra=0){
+ let m=mask41(k);if(!m)return false;let x=Math.floor(u*m.w),y=Math.floor(v*m.h);
+ if(x<0||x>=m.w||y<0||y>=m.h)return false;
+ if(m.dist[y*m.w+x]<Math.min(m.w,m.h)*(.060+extra)||v>.91)return false;
+ if(kind==='Donut'&&((u-.5)/.19)**2+((v-.43)/.16)**2<1)return false;
+ if(/macaron/i.test(byKey.get(k)?.name||'')&&v>.42)return false;
+ return true
+}
 function glaze(k,col,kind){
- let id=[k,col,kind].join('|');if(cache.has(id))return cache.get(id);let im=E.load(k);if(!im.complete||!im.naturalWidth)return null;
- let cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;let c=cv.getContext('2d'),w=cv.width,h=cv.height;
- // Inset the original alpha silhouette, preserving stars, hearts, paws and donut holes.
- c.drawImage(im,0,0,w,h);c.globalCompositeOperation='source-in';
- let g=c.createLinearGradient(0,0,w*.3,h);g.addColorStop(0,'#fff7eedd');g.addColorStop(.20,col);g.addColorStop(.72,col);g.addColorStop(1,col+'d0');c.fillStyle=g;c.fillRect(0,0,w,h);
- c.globalCompositeOperation='source-atop';c.fillStyle='#ffffff25';c.beginPath();c.ellipse(w*.32,h*.22,w*.24,h*.11,-.22,0,Math.PI*2);c.fill();
+ let id=[k,col,kind].join('|');if(cache.has(id))return cache.get(id);let m=mask41(k);if(!m)return null;
+ let cv=document.createElement('canvas');cv.width=m.w;cv.height=m.h;let c=cv.getContext('2d'),d=c.createImageData(m.w,m.h);
+ const margin=Math.min(m.w,m.h)*.06,mac=/macaron/i.test(byKey.get(k)?.name||'');
+ for(let yy=0;yy<m.h;yy++)for(let x=0;x<m.w;x++){let u=x/m.w,v=yy/m.h,i=yy*m.w+x;if(v>.91||(mac&&v>.42)||(kind==='Donut'&&((u-.5)/.19)**2+((v-.43)/.16)**2<1))continue;d.data[i*4+3]=Math.round(255*clamp((m.dist[i]-margin)/1.5,0,1))}
+ c.putImageData(d,0,0);c.globalCompositeOperation='source-in';
+ let g=c.createLinearGradient(0,0,m.w*.3,m.h);g.addColorStop(0,'#fff4e9');g.addColorStop(.26,col);g.addColorStop(.84,col);g.addColorStop(1,col);
+ c.fillStyle=g;c.fillRect(0,0,m.w,m.h);
+ c.globalCompositeOperation='source-atop';c.fillStyle='#ffffff22';c.beginPath();c.ellipse(m.w*.32,m.h*.23,m.w*.19,m.h*.065,-.22,0,Math.PI*2);c.fill();
  cache.set(id,cv);if(cache.size>64)cache.delete(cache.keys().next().value);return cv
 }
 function drawDecor(c,m){let co=m.color;c.save();c.translate(m.x,m.y);
@@ -125,7 +147,7 @@ function renderPastry(c,x,y,d,scale=1){
  c.drawImage(im,-w/2,top,w,h);
  if(d.iced&&!d.ready34){
   if(d.kind==='Cupcake'){let f=frosting(d,w,h,top);if(f.image.complete&&f.image.naturalWidth)c.drawImage(f.image,f.x,f.y,f.w,f.h)}
-  else if(d.kind==='Cookie'||d.kind==='Donut'){let cv=glaze(k,d.icing||'#f2a6c9',d.kind);if(cv)c.drawImage(cv,-w*.421,top+h*.065,w*.842,h*.75)}
+  else if(d.kind==='Cookie'||d.kind==='Donut'){let cv=glaze(k,d.icing||'#f2a6c9',d.kind);if(cv)c.drawImage(cv,-w/2,top,w,h)}
   else{
    let col=d.icing||'#f2a6c9';let q=new Path2D('M'+(-w*.47)+' '+(top+h*.34)+'L'+(w*.15)+' '+(top+h*.025)+'Q'+(w*.24)+' '+(top-h*.01)+' '+(w*.46)+' '+(top+h*.22)+'L'+(w*.40)+' '+(top+h*.33)+'L'+(-w*.47)+' '+(top+h*.50)+'Z');
    c.fillStyle=grad(c,-w*.4,top,w*.8,h*.44,['#fff4e8',col,col]);c.fill(q);c.strokeStyle='#b98ba362';c.lineWidth=1.5;c.stroke(q);
@@ -262,6 +284,7 @@ E.up=function(e){
 E.cancel=function(){fingers37.clear();pinch37=null;prev37.cancel()};
 canvas37.addEventListener('lostpointercapture',e=>{if(suppressed37.has(e.pointerId)){e.stopImmediatePropagation();suppressed37.delete(e.pointerId)}},true);
 B.cafe37={setZoom,get zoom(){return zoom37},get view(){return workView37()},get pinching(){return !!pinch37},addTopping,decorationArea,version:'Cafe 37'};
+B.bakery41={mask:mask41,glaze,inside:inside41,version:'Bakery 41'};
 B.art34={items,animals,ready,bases,icings,applyLook,openAlbum,chooseBase,chooseReady,applyIcing,addTopping,renderPastry,petArt,installed:true,version:'Artwork 34'};
 E.preload([...Object.values(baseDefault),...icings.map(d=>d.key),...Object.values(petArt).flat()]).catch(()=>{});
 if(E.scene===cafe)cafe.refresh();else if(E.scene===house)house.refresh();else if(E.scene===cloud)cloud.refresh();

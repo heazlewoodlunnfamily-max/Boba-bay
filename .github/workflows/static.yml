@@ -94,6 +94,7 @@ jobs:
           assert 'B.home36=' in patch, 'Cloud Cove navigation missing'
           assert 'B.landscape39=' in patch, 'Landscape layout missing'
           assert 'B.magic40=' in patch, 'Magic shop close-up missing'
+          assert 'B.home41=' in patch and 'B.bottles41=' in patch and 'B.bakery41=' in patch, 'Quality fixes missing'
           patch = 'window.__bbBundledArt33='+json.dumps(art33,separators=(',',':'))+';window.__bbBundledArt34='+json.dumps({'version':34,'items':art34},separators=(',',':'))+';\n'+patch
           print('Bundled 424 approved furniture, animal and bakery sprites.')
           patch_hash = hashlib.sha256(patch.encode()).hexdigest()[:12]
@@ -143,7 +144,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 40')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 41')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -668,6 +669,25 @@ jobs:
               if(!P40.give()||M40.zoom!==1||!P40.shop.served)throw Error('Serving did not restore normal shop');
               document.documentElement.dataset.magic40Test='passed';
 
+              const H41=B.home41;if(!H41||H41.keys.length!==6)throw Error('Empty tables missing');
+              D.open('bedroom');B.world30.setPlay(false);h.list().length=0;h.refresh();
+              document.querySelector('#dock [aria-label="Empty tables"]').click();
+              if(document.querySelectorAll('#tray [data-empty41]').length!==6)throw Error('Empty table catalogue inaccessible');
+              const t41=R.makeObject('empty41_coffee',{x:830,y:850}),q41=R.makeObject('approved_decor_2_03',{x:830,y:t41.y-objectHeight(t41)*.69*R.geometry(t41).sy});
+              if(q41.parentId!==t41.id)throw Error('Empty table cannot hold independent decoration');
+              h.selected=q41.id;h.refresh();document.querySelector('#bb-home41-actions [aria-label="Put selected item away"]').click();
+              if(h.list().includes(q41)||!h.list().includes(t41))throw Error('Individual decoration deletion failed');
+              h.undo();if(!h.list().some(o=>o.id===q41.id))throw Error('Deletion undo failed');
+              const old41=R.makeObject('approved33_f_01_06',{x:1150,y:850});if(!H41.clearTable(old41)||old41.key!=='empty41_coffee')throw Error('Decorated table could not become empty');
+              B.world30.setPlay(true);h.selected=old41.id;h.refresh();
+              if(!document.querySelector('#bb-home41-actions [aria-label="Put selected item away"]'))throw Error('Remove action unavailable in play');
+              const bottles41=B.bottles41;
+              if(bottles41.preview.w<190||!BAY_EMBED.p32_shape_heart.startsWith('data:image/png'))throw Error('Potion preview not upgraded');
+              const cookies41=A34.bases.filter(q=>q.key.startsWith('bake34_6_03_'));
+              await E.preload(cookies41.map(q=>q.key));
+              for(let q of cookies41){let mask=B.bakery41.glaze(q.key,'#ef9ac3','Cookie'),sz=ASSET_MANIFEST[q.key].size;if(!mask||mask.width!==sz[0]||mask.height!==sz[1])throw Error('Cookie icing not aligned to full original sprite');const data=mask.getContext('2d').getImageData(0,0,mask.width,mask.height).data;let pixels=0;for(let i=3;i<data.length;i+=4)if(data[i]>128)pixels++;if(pixels<mask.width*mask.height*.15)throw Error('Cookie icing silhouette incomplete: '+q.key)}
+              document.documentElement.dataset.quality41Test='passed';
+
 
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
@@ -727,7 +747,7 @@ jobs:
           (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
 
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 40 - Magical potion bottles and pinch-to-zoom')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 41 - Whole pastries, vivid potions and empty tables')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -782,6 +802,7 @@ jobs:
           assert 'data-cafe37-test="passed"' in s, 'Cafe close-up checks did not complete'
           assert 'data-nursery38-test="passed"' in s, 'Nursery feeding orientation checks did not complete'
           assert 'data-magic40-test="passed"' in s, 'Magical potion close-up checks did not complete'
+          assert 'data-quality41-test="passed"' in s, 'Empty tables, removal and whole pastry checks did not complete'
           assert 'data-home36-test="passed"' in s, 'Cloud Cove navigation checks did not complete'
           print('Real browser: 424 supplied artwork images, automatic furniture, nursery pets, independent icing and customer service passed.')
           print('Real browser: direct character seating, furniture attachment, dismount and 90-piece catalogue import passed.')
