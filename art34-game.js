@@ -647,7 +647,7 @@ const style=document.createElement('style');style.id='bb-portrait47-style';style
 '@media (orientation:portrait) and (max-width:360px){#app.bb-portrait47 .top .topbtn{min-width:36px!important;width:36px!important;height:40px!important;flex-basis:36px!important}#app.bb-portrait47.bb-homehub47 #location{font-size:15px!important}}';
 document.head.append(style);
 const roomArt=k=>ASSET_MANIFEST['room6_'+k+'_thumb']?'room6_'+k+'_thumb':'room6_'+k;
-const rooms=Object.entries(roomDefs).map(([k,n])=>({id:k,name:n,art:roomArt(k),open:()=>openRoom(k)}));
+const rooms=Object.entries(roomDefs).filter(([k])=>k!=='suite'&&k!=='dressing').map(([k,n])=>({id:k,name:n,art:roomArt(k),open:()=>openRoom(k)}));
 rooms.push({id:'suite',name:'Boba suite',art:ASSET_MANIFEST.room6_suite_thumb?'room6_suite_thumb':ASSET_MANIFEST.room6_suite?'room6_suite':'approved33_f_01_01',open:()=>B.premium25.openSuite(),special:true},
 {id:'dressing',name:'Dressing room',art:'approved33_f_03_02',open:()=>B.wardrobe28.open(),special:true});
 function buildDirectory(){
