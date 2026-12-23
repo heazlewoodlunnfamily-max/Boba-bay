@@ -1453,6 +1453,7 @@ const isHandle=id=>typeof id==='string'&&id.startsWith('premium25-resize-');
 const css=document.createElement('style');css.textContent='#world{touch-action:none!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#app.bb-direct-moving #overlay .bb-tools,#app.bb-direct-moving #overlay .room24-tools{opacity:0;pointer-events:none!important}#app.bb-direct-moving #overlay .bb-tools *,#app.bb-direct-moving #overlay .room24-tools *{pointer-events:none!important}';document.head.append(css);
 function pick(p){
  const h=E.pick(p);
+ if(h&&String(h.id).startsWith('home48-slot-'))return null;
  if(h&&isHandle(h.id))return{o:house.selectedObj,resize:true};
  if(h){let o=byId(h.id);if(o)return{o,resize:false}}
  let pad=clamp(10*C.width/Math.max(1,C.getBoundingClientRect().width)/Math.max(.01,E.scale),14,35);
@@ -2460,6 +2461,109 @@ const food=o=>/boba|drink|bottle|cupcake|cake|cookie|macaron|donut|doughnut|frui
 const current=id=>house.list().find(o=>o.id===id);
 const roomStorage=()=>{let r=house.roomState();if(!r.world30Storage||typeof r.world30Storage!=='object'||Array.isArray(r.world30Storage))r.world30Storage={};return r.world30Storage};
 const clampToRoom=p=>({x:clamp(p.x,85,W-85),y:clamp(p.y,480,H-25)});
+/* HOME 48 — open actual illustrated furniture, independent shelf contents and bed care.
+   Furniture pixels are cropped from the approved raster originals; existing room data remains valid. */
+const cabinets48={
+ approved33_f_03_01:{x:.145,y:.217,w:.72,h:.515,door:'pair',shelves:3,cols:3},
+ approved33_f_04_03:{x:.085,y:.055,w:.83,h:.84,door:'fridge',shelves:3,cols:3},
+ approved33_f_04_06:{x:.125,y:.155,w:.75,h:.58,door:'pair',shelves:3,cols:3},
+ approved33_f_04_02:{x:.072,y:.48,w:.85,h:.386,door:'pair',shelves:2,cols:3},
+ approved33_f_02_07:{x:.13,y:.50,w:.73,h:.35,door:'drawer',shelves:2,cols:2},
+ approved33_f_02_08:{x:.10,y:.19,w:.80,h:.61,door:'drawer',shelves:3,cols:3},
+ approved33_t_02_06:{x:.14,y:.25,w:.73,h:.56,door:'pair',shelves:2,cols:2},
+ approved33_f_05_04:{x:.09,y:.39,w:.82,h:.40,door:'chest',shelves:1,cols:4}
+};
+const beds48={
+ approved33_f_02_03:{u:.50,v:.31,foot:.82,face:.52,length:.61},
+ approved33_f_02_04:{u:.36,v:.27,foot:.85,face:.34,length:.57},
+ approved33_f_02_05:{u:.27,v:.59,foot:.68,face:.31,length:.65,side:true},
+ approved33_f_02_06:{u:.40,v:.55,foot:.83,face:.32,length:.42}
+};
+let door48=null,doorAt48=0,openedHits48=[],storageDrag48=null,bedHits48=new Map();
+const project48=(o,g,x,y)=>({x:o.x+(x-o.x)*g.sx,y:o.y+(x-o.x)*g.sh+(y-o.y)*g.sy});
+function local48(o,p){let g=R.geometry(o),dx=(p.x-o.x)/g.sx;return{u:dx/o.w+.5,v:(p.y-o.y-dx*g.sh)/(g.sy*g.h)+1}}
+function rect48(o,u,v,w,h){let g=R.geometry(o),pts=[[u,v],[u+w,v],[u+w,v+h],[u,v+h]].map(([x,y])=>project48(o,g,o.x-o.w/2+x*o.w,o.y-g.h+y*g.h));let xs=pts.map(q=>q.x),ys=pts.map(q=>q.y);return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}}
+function cabinetDrop48(p){let o=current(openCabinet),q=o&&cabinets48[o.key];if(!q||!p)return false;let v=local48(o,p);return v.u>q.x-.09&&v.u<q.x+q.w+.09&&v.v>q.y-.12&&v.v<q.y+q.h+.10}
+function seedFridge48(o){
+ let st=roomStorage();if(o.key!=='approved33_f_04_03'||Object.hasOwn(st,o.id))return;
+ house.snapshot();st[o.id]=[];
+ const items=[['art_drink_strawberry','Strawberry boba',68],['art_drink_taro','Taro boba',68],['art_cupcake','Cupcake',94],['art_macarons','Macarons',100]];
+ for(let [k,n,w] of items){if(!ASSET_MANIFEST[k])continue;if(!defs.has(k))addDef(k,n,'Toys',w);st[o.id].push({id:objUid(),key:k,x:o.x,y:o.y,w:Math.min(w,defs.get(k).width),layer:0,angle:0,flip:false,surface:'floor'})}
+ save()
+}
+function cabinetArt48(c,o,x,y,w,h){
+ const q=cabinets48[o.key],im=E.load(o.key);if(!q||!im.complete||!im.naturalWidth)return;
+ const t=E.quiet?1:ease(clamp((E.time-doorAt48)/230,0,1));if(t<.02)return;
+ const g=R.geometry(o),sx=x+q.x*w,sy=y+q.y*h,sw=q.w*w,sh=q.h*h;
+ c.save();c.translate(o.x,o.y);c.transform(g.sx,g.sh,0,g.sy,0,0);c.translate(-o.x,-o.y);
+ // Use the original painted door pixels as the moving front panels. The shadowed cavity
+ // and shelves are drawn behind them, and all stored props remain separate sprites.
+ const trim=q.door==='fridge'?'#d8a7a9':'#b98db5';
+ rounded(c,sx,sy,sw,sh,Math.max(4,sw*.035),grad(c,sx,sy,sw*.45,sh,['#89637f','#c6a8c5','#ead5d8']),trim,Math.max(2,w*.009));
+ c.save();c.beginPath();c.rect(sx+3,sy+3,sw-6,sh-6);c.clip();
+ let rows=q.shelves,cols=q.cols,rowH=sh/rows,items=storageItems(o.id);
+ for(let i=1;i<=rows;i++){let yy=sy+i*rowH;rounded(c,sx+4,yy-Math.max(5,h*.017),sw-8,Math.max(5,h*.017),3,grad(c,sx,yy,0,8,['#fff3df','#c79bad']),'#c79bad',1)}
+ // All stored items are visible in the room, with overflow still reachable in the tray.
+ for(let i=0;i<Math.min(items.length,rows*cols);i++){let item=items[i],ix=i%cols,iy=Math.floor(i/cols),cw=(sw-12)/cols,px=sx+6+ix*cw,py=sy+iy*rowH,iw=cw*.88,ih=rowH*.78;
+  E.contain(item.key,px+(cw-iw)/2,py+rowH-ih-8,iw,ih);
+  if(t>.83){let rect=rect48(o,(px-x)/w,(py-y)/h,cw/w,rowH/h);openedHits48.push({id:'home48-slot-'+o.id+'-'+item.id,...rect,action:()=>{let n=storageItems(o.id).findIndex(v=>v.id===item.id);if(n>=0)takeOut(o.id,n)},drag:{
+   start:p=>{storageDrag48={id:item.id,key:item.key,p}},move:(p,a)=>{if(a.moved&&storageDrag48)storageDrag48.p=p},end:(p,a)=>{storageDrag48=null;if(a.moved&&!cabinetDrop48(p)){let n=storageItems(o.id).findIndex(v=>v.id===item.id);if(n>=0)takeOut(o.id,n,p)}},cancel:()=>{storageDrag48=null}}})}
+ }
+ c.restore();
+ const crop=(u,v,du,dv,dx,dy,dw,dh)=>{c.drawImage(im,u*im.naturalWidth,v*im.naturalHeight,du*im.naturalWidth,dv*im.naturalHeight,dx,dy,dw,dh)};
+ const compress=1-.84*t;
+ if(q.door==='pair'){
+  const half=sw/2,dw=half*compress;
+  crop(q.x,q.y,q.w/2,q.h,sx,sy,dw,sh);
+  crop(q.x+q.w/2,q.y,q.w/2,q.h,sx+sw-dw,sy,dw,sh);
+  if(t>.5){rounded(c,sx+dw-2,sy,4,sh,2,'#aa7d9d');rounded(c,sx+sw-dw-2,sy,4,sh,2,'#aa7d9d')}
+ }else if(q.door==='fridge'){
+  for(let [v,hh] of [[0,.47],[.47,.53]])crop(q.x,q.y+q.h*v,q.w,q.h*hh,sx+sw*(1-compress),sy+sh*v,sw*compress,sh*hh);
+ }else if(q.door==='drawer'){
+  for(let i=0;i<rows;i++){let yy=sy+i*rowH;crop(q.x,q.y+q.h*i/rows,q.w,q.h/rows,sx,yy+rowH*(1-compress),sw,rowH*compress)}
+ }else crop(q.x,q.y,q.w,q.h,sx,sy,sw,sh*compress);
+ c.restore()
+}
+function bedLayout48(o,a){
+ let q=beds48[o.key],g=R.geometry(o),h=g.h,w=o.w,x=o.x-w/2,y=o.y-h,top=a.seat33?.bunk==='top',u=q.u;
+ if(o.key==='approved33_f_02_04'&&a.seat33?.u>0)u=.65;
+ let v=top?.20:q.v,foot=top?.31:q.foot,headW=w*q.face;
+ let hp=project48(o,g,x+w*u,y+h*v),fp=project48(o,g,x+w*(q.side?.75:u),y+h*foot);
+ let hw=headW*g.sx,hh=hw*1.13,bodyH=Math.min(h*g.sy*q.length,w*g.sx*(q.side?.67:.95));
+ return{head:hp,foot:fp,hw,hh,bodyH,side:!!q.side}
+}
+function lieAt48(a,o,p,record=true){
+ if(!actor(a)||!beds48[o?.key]||!house.list().includes(a)||!house.list().includes(o))return false;
+ if(record)house.snapshot();
+ for(let v of house.list().filter(v=>v.heldBy===a.id)){delete v.heldBy;delete v.hand;R.fitFloor(v,o.x+o.w*.55,o.y+25,false)}
+ house.motion.delete(a.id);let q=p?local48(o,p):{u:.5,v:.65};
+ a.seat33={id:o.id,kind:'bed',u:clamp(q.u-.5,-.32,.32),tucked:true,bunk:o.key==='approved33_f_02_05'&&q.v<.42?'top':'bottom'};
+ delete a.heldBy;delete a.hand;house.selected=a.id;syncSeats();syncHeld();save();house.refresh(false);return true
+}
+function tuck48(a,on){
+ if(!a?.seat33||a.seat33.kind!=='bed'||!current(a.seat33.id))return false;
+ house.snapshot();a.seat33.tucked=on==null?!a.seat33.tucked:!!on;save();house.refresh(false);return true
+}
+function wake48(a){
+ if(!a?.seat33||a.seat33.kind!=='bed')return false;house.snapshot();let o=current(a.seat33.id);
+ delete a.seat33;house.poses.delete(a.id);house.motion.delete(a.id);
+ R.fitFloor(a,o?o.x+o.w*.58:a.x,o?o.y+18:a.y,false);house.selected=a.id;syncHeld();save();house.refresh(false);return true
+}
+function sleepingArt48(c,a,o,oldRig,look,opts){
+ let z=bedLayout48(o,a),key=a.key==='ruby'?'rig_head_ruby_sleepy':'rig_head_'+a.key;
+ if(a.seat33.tucked&&ASSET_MANIFEST[key]){
+  let im=E.load(key),hh=z.hw*(im.naturalHeight&&im.naturalWidth?im.naturalHeight/im.naturalWidth:1.13);
+  c.save();c.translate(z.head.x,z.head.y);if(z.side)c.rotate(-Math.PI/2);
+  E.contain(key,-z.hw/2,-hh/2,z.hw,hh);c.restore();
+  let bounds={x:z.head.x-z.hw*.66,y:z.head.y-hh*.66,w:z.hw*1.32,h:hh*1.32};
+  bedHits48.set(a.id,bounds);return bounds
+ }
+ const bh=Math.max(55,z.bodyH),fx=z.foot.x,fy=z.foot.y;
+ oldRig(E,a.key,fx,fy,bh,look,{...opts,pose:'idle',pose46:B.core46.pose('idle',0,true,a.key),expression:'sleepy',angle:z.side?-Math.PI/2:0,flip:false,hands46:[]});
+ let bounds=z.side?{x:fx-bh,y:fy-bh*.35,w:bh,h:bh*.7}:{x:fx-bh*.35,y:fy-bh,w:bh*.7,h:bh};
+ bedHits48.set(a.id,bounds);return bounds
+}
+
 const css=document.createElement('style');
 css.textContent=
 '#app.bb-world30-play .top{height:62px;flex-basis:62px;gap:5px;padding:2px 5px}'+
@@ -2495,7 +2599,7 @@ const storageEl=document.createElement('section');storageEl.id='bb-world30-stora
 function inside(e,el){if(!el||el.hidden)return false;let r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
 function screenPoint(e){let r=canvas.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return null;let p=E.coords(e);return p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H?p:null}
 function closeDrawer(){drawer=null;drawerEl.hidden=true;drawerEl.replaceChildren();syncUI()}
-function closeStorage(){openCabinet=null;storageEl.hidden=true;storageEl.replaceChildren()}
+function closeStorage(){openCabinet=null;door48=null;storageDrag48=null;storageEl.hidden=true;storageEl.classList.remove('bb-inline48');storageEl.replaceChildren()}
 function setPlay(on){play=!!on;model.play=play;closeStorage();drawer=null;drawerEl.hidden=true;save();if(E.scene===house){house.selected=null;house.refresh()}syncUI();return play}
 function tiny(n,ico,fn,active=false){let b=button(n,fn,{icon:ico,active,aria:n});b.className='bb-world30-control';return b}
 let lastUI='';
@@ -2571,7 +2675,7 @@ function put(i,p){
  let entry=model.pocket[i];if(!entry||!actor(entry.actor)||house.list().length+entry.items.length>=80)return null;
  let list=house.list(),a={...entry.actor},pt=clampToRoom(p||{x:835,y:840});
  if(list.some(o=>o.id===a.id))a.id=objUid();
- let oldId=entry.actor.id;delete a.parentId;delete a.heldBy;R.fitFloor(a,pt.x,pt.y,false);
+ let oldId=entry.actor.id;delete a.parentId;delete a.heldBy;delete a.seat33;R.fitFloor(a,pt.x,pt.y,false);
  list.push(a);for(let old of entry.items||[]){if(!defs.has(old.key))continue;let o={...old};if(list.some(q=>q.id===o.id))o.id=objUid();o.heldBy=a.id;list.push(o)}
  model.pocket.splice(i,1);house.selected=a.id;syncHeld();save();house.refresh();if(drawer==='friends')renderDrawer();return a
 }
@@ -2603,7 +2707,7 @@ function repairStorage(){
 }
 function cabinetOpen(o){
  if(!cabinet(o)||!house.list().includes(o))return false;
- if(openCabinet===o.id){closeStorage();return true}drawer=null;drawerEl.hidden=true;openCabinet=o.id;renderStorage();syncUI();return true
+ if(openCabinet===o.id){closeStorage();return true}drawer=null;drawerEl.hidden=true;openCabinet=o.id;door48=o.id;doorAt48=E.time;seedFridge48(o);renderStorage();syncUI();return true
 }
 function storeIn(o,id=openCabinet){
  let target=current(id);if(!cabinet(target)||!prop(o)||!house.list().includes(o)||storageItems(id).length>=12)return false;
@@ -2617,9 +2721,9 @@ function takeOut(id,i,p){
 }
 function renderStorage(){
  let o=current(openCabinet);if(!play||E.scene!==house||!cabinet(o)){closeStorage();return}
- storageEl.hidden=false;let grid=document.createElement('div');grid.className='world30-grid';let items=storageItems(o.id);
+ storageEl.hidden=false;storageEl.classList.toggle('bb-inline48',!!cabinets48[o.key]);let grid=document.createElement('div');grid.className='world30-grid';let items=storageItems(o.id);
  items.forEach((q,i)=>{let b=tile(name(q)||'Item',q.key,()=>takeOut(o.id,i));grid.append(wire(b,q.key,p=>takeOut(o.id,i,p)))});
- for(let i=items.length;i<Math.max(6,Math.ceil(items.length/3)*3);i++){let slot=document.createElement('div');slot.className='world30-slot';grid.append(slot)}
+ for(let i=items.length;i<(cabinets48[o.key]?Math.max(3,items.length):Math.max(6,Math.ceil(items.length/3)*3));i++){let slot=document.createElement('div');slot.className='world30-slot';grid.append(slot)}
  storageEl.replaceChildren(panelHeader(name(o)||'Cupboard',closeStorage),grid)
 }
 function syncSeats(){
@@ -2627,6 +2731,7 @@ function syncSeats(){
   if(!actor(a)||!a.seat33)continue;
   const o=current(a.seat33.id);
   if(!seat(o)){delete a.seat33;a.layer=0;house.poses.delete(a.id);continue}
+  if(a.seat33.kind==='bed'&&beds48[o.key]){let z=bedLayout48(o,a);a.x=z.foot.x;a.y=z.foot.y;a.layer=(o.layer||0)+(o.y-a.y)/1000+.060;house.poses.set(a.id,isPerson(a)?'sleep':'rest');continue}
   const g=R.geometry(o),n=name(o),d=defs.get(o.key);
   const ratio=d?.seat33??(/hanging chair/i.test(n)?.38:/bed|daybed/i.test(n)?.31:/stool|pouffe|beanbag/i.test(n)?.57:.30);
   const u=clamp(Number(a.seat33.u)||0,-.34,.34),offset=u*o.w;
@@ -2639,22 +2744,27 @@ function syncSeats(){
 }
 function sitAt(a,o,p){
  if(!actor(a)||!seat(o)||!house.list().includes(a)||!house.list().includes(o))return false;
+ if(isPerson(a)&&beds48[o.key])return lieAt48(a,o,p);
  house.snapshot();house.motion.delete(a.id);
  let g=R.geometry(o),u=p?clamp((p.x-o.x)/(g.sx*o.w),-.32,.32):0;
  a.seat33={id:o.id,u};delete a.heldBy;delete a.hand;
  syncSeats();syncHeld();save();return true
 }
-function seatAt(p,a){let best=null;for(let o of house.list()){if(o===a||!seat(o))continue;let g=R.geometry(o);if(!g)continue;let dx=Math.abs(p.x-o.x),dy=Math.abs(p.y-(o.y-g.h*g.sy*.36));if(dx<g.w*g.sx*.49+28&&dy<g.h*g.sy*.50+30){let score=dx+dy;if(!best||score<best.score)best={o,score}}}return best?.o}
+function seatAt(p,a){let best=null;for(let o of house.list()){if(o===a||!seat(o))continue;if(isPerson(a)&&beds48[o.key]){let q=local48(o,p);if(q.u>.05&&q.u<.95&&q.v>.14&&q.v<.94){let score=Math.abs(q.u-.5)*o.w+Math.abs(q.v-.5)*objectHeight(o)*.25;if(!best||score<best.score)best={o,score};continue}}let g=R.geometry(o);if(!g)continue;let dx=Math.abs(p.x-o.x),dy=Math.abs(p.y-(o.y-g.h*g.sy*.36));if(dx<g.w*g.sx*.49+28&&dy<g.h*g.sy*.50+30){let score=dx+dy;if(!best||score<best.score)best={o,score}}}return best?.o}
 const oldDraw=house.draw.bind(house),oldRefresh=house.refresh.bind(house),oldEnter=house.enter.bind(house),oldExit=house.exit.bind(house);
 house.draw=function(c){
- syncSeats();syncHeld();let oldRig=drawRig;
+ syncSeats();syncHeld();let oldRig=drawRig,oldImg=E.img;openedHits48=[];bedHits48.clear();
+ E.img=function(k,x,y,w,h,opts={}){let v=oldImg.call(this,k,x,y,w,h,opts),o=current(openCabinet);if(o&&play&&cabinets48[o.key]&&k===o.key&&Math.abs(x+w/2-o.x)<3&&Math.abs(y+h-o.y)<4)cabinetArt48(c,o,x,y,w,h);return v};
  // Match each rendered character to the exact frame used by its held items.
  drawRig=function(engine,k,x,y,hh,look,opts={}){
   let a=house.list().find(v=>isPerson(v)&&v.key===k&&Math.abs(v.x-x)<1&&Math.abs(v.y-y)<1);
-  if(a){let q=renderedPose46.get(a.id)||poseFor46(a);return oldRig(engine,k,x,y,hh,look,{...opts,pose:q.pose,pose46:q.p,hands46:q.hands})}
+  if(a){let bed=a.seat33?.kind==='bed'&&current(a.seat33.id);if(bed&&beds48[bed.key])return sleepingArt48(c,a,bed,oldRig,look,opts);let q=renderedPose46.get(a.id)||poseFor46(a);return oldRig(engine,k,x,y,hh,look,{...opts,pose:q.pose,pose46:q.p,hands46:q.hands})}
   return oldRig(engine,k,x,y,hh,look,opts)
  };
- try{oldDraw(c)}finally{drawRig=oldRig}
+ try{oldDraw(c)}finally{drawRig=oldRig;E.img=oldImg}
+ for(let h of E.hits){let rect=bedHits48.get(h.id);if(rect)Object.assign(h,rect)}
+ for(let h of openedHits48)E.hits.push(h);
+ if(storageDrag48&&E.pointer?.moved)E.contain(storageDrag48.key,storageDrag48.p.x-45,storageDrag48.p.y-58,90,105)
 };
 B.core46.homePose=poseFor46;
 house.refresh=function(...args){repairStorage();oldRefresh(...args);syncUI();if(play&&drawer==='friends'&&!drawerEl.hidden)renderDrawer();if(openCabinet&&!current(openCabinet))closeStorage()};
@@ -2685,7 +2795,7 @@ E.up=function(e){
    let q=quick.querySelector('[aria-label="Friends"]');if(inside(e,q)){take(o);return}
    let f=seatAt(p,o);if(f)sitAt(o,f,p);else{delete o.seat33;o.layer=0;house.poses.delete(o.id)}
   }else if(prop(o)){
-   if(openCabinet&&inside(e,storageEl)){storeIn(o,openCabinet);return}
+   if(openCabinet&&(inside(e,storageEl)||cabinetDrop48(p))){if(storeIn(o,openCabinet))return}
    if(p&&p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H)applyDrop(o,p)
   }
   syncHeld();save();house.refresh()
@@ -2698,6 +2808,9 @@ E.up=function(e){
 };
 E.cancel=function(){down=null;dragMoved=false;prev.cancel()};
 B.world30={setPlay,get play(){return play},showDrawer,hold,releaseProp,syncHeld,cabinetOpen,storeIn,takeOut,storageItems,take,put,spawnActor,addThing,sitAt,syncSeats,version:'World 30'};
+B.home48={cabinets:cabinets48,beds:beds48,lieAt:lieAt48,tuck:tuck48,wake:wake48,layout:bedLayout48,get openCabinet(){return openCabinet},get visibleContents(){return openedHits48.length},version:'Home 48'};
+const style48=document.createElement('style');style48.textContent='#bb-world30-storage.bb-inline48{top:auto;bottom:8px;left:50%;right:auto;transform:translateX(-50%);width:min(65%,580px);max-height:25%;gap:3px;padding:4px}#bb-world30-storage.bb-inline48 .world30-grid{display:flex;min-height:0;overflow-x:auto;padding:3px;gap:4px;background:#ead6e7;border:0}#bb-world30-storage.bb-inline48 .world30-grid .tile,#bb-world30-storage.bb-inline48 .world30-slot{width:66px;min-width:66px;height:53px;min-height:53px}#bb-world30-storage.bb-inline48 .world30-grid .tile img{max-height:35px}#bb-world30-storage.bb-inline48 .world30-panelhead{min-height:26px;font-size:12px}#bb-world30-storage.bb-inline48 .world30-close{height:28px;width:28px;min-width:28px}';document.head.append(style48);
+
 if(E.scene===house)house.refresh();else syncUI();
 })();
 
@@ -3151,6 +3264,7 @@ function refreshActions(){
  if(o&&house.list().includes(o)){
   el.append(button('Put away',()=>remove(o),{icon:'×',aria:'Put selected item away'}));
   if(map41[o.key]||defs.get(o.key)?.empty41)el.append(button('Empty table',()=>clearTable(o),{icon:'✿',aria:'Empty selected table'}));
+  if(o.seat33?.kind==='bed'&&B.home48){el.append(button(o.seat33.tucked?'Blanket off':'Tuck in',()=>B.home48.tuck(o),{aria:'Toggle blanket'}),button('Wake up',()=>B.home48.wake(o),{aria:'Wake up'}))}
  }
  if(house.history.length)el.append(button('Undo',()=>house.undo(),{icon:'↶',aria:'Undo room change'}));
  if(el.children.length)overlay.append(el)
