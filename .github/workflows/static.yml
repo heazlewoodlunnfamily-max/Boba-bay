@@ -612,7 +612,7 @@ jobs:
               document.documentElement.dataset.lola35Test='passed';
 
               // Cafe 37: cup scale, independent close-up, single placed decorations and real pinch.
-              const CF37=B.cafe37;if(!CF37||!B.cup37||B.cup37.normalScale>.65||B.cup37.servedScale>.35)throw Error('Cup proportions were not reduced');
+              const CF37=B.cafe37;if(!CF37||!B.cup37||B.cup37.normalScale>.48||B.cup37.servedScale>.35)throw Error('Cup proportions were not reduced');
               B.go('cafe');B.cafe.switchMode('snack');A34.chooseBase(A34.bases.find(a=>a.key==='bake34_6_03_03'));A34.applyIcing(A34.icings[1]);
               CF37.setZoom(1.65);B.cafe.refresh();E.hits=[];B.cafe.draw(E.ctx);
               if(!E.hits.some(a=>a.id==='cafe37-work'))throw Error('Close-up workbench not drawn');
@@ -627,7 +627,7 @@ jobs:
               E.up(ev2(222,z37.x+100,z37.y-83));E.up(ev2(221,z37.x-26,z37.y-83));
               if(CF37.pinching||B.cafe.served)throw Error('Pinch inadvertently served a pastry');
               B.cafe.switchMode('drink');B.cafe.newDrink();B.cafe.pour(teaFlavours[0]);B.cafe.topping('pearls',pearlOptions[0][1]);B.cafe.topping('straw','#ee83bf');B.cafe.seal();
-              CF37.setZoom(1.8);E.hits=[];B.cafe.draw(E.ctx);
+              CF37.setZoom(2.15);if(CF37.view.y-CF37.view.scale*300<145)throw Error('Maximum drink zoom clips the workbench');E.hits=[];B.cafe.draw(E.ctx);
               if(!E.hits.some(a=>a.id==='cafe37-work')||!B.cafe.drink.layers.length||!B.cafe.drink.pearls.length)throw Error('Boba ingredients did not persist in close-up');
               B.cafe.serve();if(!B.cafe.served)throw Error('Zoomed boba could not be served');
               document.documentElement.dataset.cafe37Test='passed';

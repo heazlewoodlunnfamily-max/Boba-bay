@@ -69,7 +69,14 @@ function addTopping(col,p=null){
  if(d.decor37.length>=30)return false;
  let area=decorationArea(d),view=workView37(),u,v;
  if(p){u=(p.x-view.x)/view.scale;v=(p.y-view.y)/view.scale;if(!inDecor(area,u,v))return false}
- else{let i=d.decor37.length,a=i*2.39996,r=i===0?0:Math.min(.74,.27+Math.sqrt(i)*.10);u=area.cx+Math.cos(a)*area.rx*r;v=area.cy+Math.sin(a)*area.ry*r}
+ else{
+  let found=false;
+  for(let i=d.decor37.length;i<d.decor37.length+80;i++){
+   let a=i*2.39996,r=area.ring?.64+(i%3)*.075:i===0?0:.26+((i*7)%9)*.064;
+   let x=area.cx+Math.cos(a)*area.rx*r,y=area.cy+Math.sin(a)*area.ry*r;
+   if(inDecor(area,x,y)&&!d.decor37.some(q=>Math.hypot(q.x-x,q.y-y)<8)){u=x;v=y;found=true;break}
+  }if(!found)return false
+ }
  if(d.decor37.some(q=>Math.hypot(q.x-u,q.y-v)<8))return false;
  d.toppings.push(col);d.decor37.push({x:u,y:v,color:col,kind:col==='#f7cc69'?'star':col==='#ef9ac3'?'heart':/^(#b3d9b7|#9bb5e7)$/.test(col)?'pearl':col==='#99654f'?'chip':'sprinkle'});
  keep();cafe.refresh();return true
@@ -77,7 +84,7 @@ function addTopping(col,p=null){
 function picture(c,k,x,y,w,h){if(!k)return false;let im=E.load(k);if(!im.complete||!im.naturalWidth)return false;let ar=im.naturalWidth/im.naturalHeight,iw=Math.min(w,h*ar),ih=iw/ar;c.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih);return true}
 
 let pastry0=pastry,cache=new Map(),zoom37=1;
-function workView37(){return zoom37>1.12?{x:950,y:750,scale:Math.min(2.55,1.20*zoom37)}:{x:cafe.mode==='drink'?1045:965,y:540,scale:cafe.mode==='drink'?.58:.78}}
+function workView37(){return zoom37>1.12?{x:950,y:750,scale:cafe.mode==='drink'?Math.min(1.85,.86*zoom37):Math.min(2.55,1.20*zoom37)}:{x:cafe.mode==='drink'?1045:965,y:540,scale:cafe.mode==='drink'?.45:.78}}
 function dims(d){
  let k=d.ready34||d.base34||baseDefault[d.kind],z=ASSET_MANIFEST[k]?.size||[160,120],w=Math.min(160,120*z[0]/z[1]),h=w*z[1]/z[0];
  return{k,w,h,top:-h-7}
@@ -304,5 +311,5 @@ function cup37(c,x,y,d,scale=1,opt={}){
  c.restore()
 }
 drawCup=cup37;
-B.cup37={draw:cup37,normalScale:.58,servedScale:.29};
+B.cup37={draw:cup37,normalScale:.45,servedScale:.29};
 })();
