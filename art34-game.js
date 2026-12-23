@@ -480,3 +480,119 @@ B.spa43={pets,selectPet,chooseLook,action,openTab,get activity(){return activity
 E.preload([...new Set([...furniture.map(q=>q[0]),...Object.values(pets).flatMap(q=>[q.base,q.bath,q.dry,q.rest,...q.looks.map(v=>v[1])]).filter(raster)])]).catch(()=>{});
 if(here())S.refresh();
 })();
+
+
+/* POLISH 45 — one visual system, reliable direct-touch selection and stable catalogue navigation.
+   Existing save keys, activity implementations and artwork packs are retained. */
+(function(){
+'use strict';
+if(window.__bbQuality45)return;window.__bbQuality45=true;
+const B=window.BobaBay,R=B.room24,app=$('app'),dock=$('dock'),tray=$('tray'),sub=$('bb-sub');
+const css=document.createElement('style');css.id='bb-quality45-theme';css.textContent=
+':root{--bb45-ink:#69465f;--bb45-muted:#916e82;--bb45-paper:#fffaf3;--bb45-line:#e2cbd7;--bb45-active:#e6d2ee;--bb45-purple:#78528f}'+
+'#app.bb-quality45{background:linear-gradient(160deg,#fff6eb 0%,#f5e7ec 62%,#ede0f0 100%)!important;color:var(--bb45-ink);font-family:ui-rounded,"Avenir Next","Trebuchet MS",system-ui,sans-serif}'+
+'#app.bb-quality45 .top{background:transparent!important;box-shadow:none!important;gap:6px!important}'+
+'#app.bb-quality45 .topbtn{border:1px solid var(--bb45-line)!important;background:#fffaf3!important;border-radius:15px!important;box-shadow:0 1px 3px #80546d15!important;color:#845e7e!important}'+
+'#app.bb-quality45 #location{color:#754d71!important;font-weight:850;letter-spacing:-.02em}'+
+'#app.bb-quality45 #stage{border:1px solid #e0c9d8!important;background:#eedde8!important;box-shadow:0 2px 8px #8f687b12!important;border-radius:17px!important}'+
+'#app.bb-quality45 #dock,#app.bb-quality45 #bb-sub{gap:5px!important;scrollbar-width:thin;scrollbar-color:#c9accb transparent;scroll-padding:6px;overscroll-behavior-x:contain}'+
+'#app.bb-quality45 #tray{gap:7px!important;scrollbar-width:thin;scrollbar-color:#c9accb transparent;overscroll-behavior-x:contain;background:#fff9f1bf!important;border:1px solid #e6d0dc!important;border-radius:16px!important}'+
+'#app.bb-quality45 #bb-premium-carousel #tray{border:0!important;background:transparent!important}'+
+'#app.bb-quality45 #dock::-webkit-scrollbar,#app.bb-quality45 #bb-sub::-webkit-scrollbar,#app.bb-quality45 #tray::-webkit-scrollbar{height:3px}'+
+'#app.bb-quality45 #dock::-webkit-scrollbar-thumb,#app.bb-quality45 #bb-sub::-webkit-scrollbar-thumb,#app.bb-quality45 #tray::-webkit-scrollbar-thumb{background:#c9accb;border-radius:4px}'+
+'#app.bb-quality45 #dock button,#app.bb-quality45 #bb-sub button{box-shadow:none!important;min-width:44px;min-height:44px!important;border:1px solid var(--bb45-line)!important;border-radius:15px!important;background:var(--bb45-paper)!important;color:var(--bb45-ink)!important;font-size:13px!important;font-weight:750!important;line-height:1.08!important;white-space:nowrap}'+
+'#app.bb-quality45 #bb-sub button{min-height:40px!important;font-size:12px!important}'+
+'#app.bb-quality45 #dock .ico,#app.bb-quality45 #bb-sub .ico{font-size:19px!important;color:#8e6897}'+
+'#app.bb-quality45 #dock img,#app.bb-quality45 #bb-sub img{object-fit:contain;max-width:29px;max-height:29px}'+
+'#app.bb-quality45 #tray .tile,#app.bb-quality45 .world30-list .tile{background:#fffaf4!important;border:1px solid #e5d1da!important;border-radius:15px!important;box-shadow:0 1px 3px #9369830d!important;gap:2px!important;justify-content:center!important;min-width:84px}'+
+'#app.bb-quality45 #tray .tile img,#app.bb-quality45 .world30-list .tile img{object-fit:contain!important;image-rendering:auto;filter:none!important}'+
+'#app.bb-quality45 #tray .tile span,#app.bb-quality45 .world30-list .tile span{font-size:11px!important;line-height:1.08!important;color:#6d4c65!important;font-weight:750;text-align:center;white-space:normal!important}'+
+'#app.bb-quality45 #dock button[aria-pressed=true],#app.bb-quality45 #bb-sub button[aria-pressed=true],#app.bb-quality45 #tray button[aria-pressed=true]{background:var(--bb45-active)!important;border:1.5px solid #b38ac2!important;color:#604070!important;outline:none!important}'+
+'#app.bb-quality45 #dock button.bb45-primary{background:#d9c1e9!important;border-color:#b38ec6!important;color:#654077!important}'+
+'#app.bb-quality45 #dock button.bb45-back{background:#fff4e5!important;border-color:#e3c8b7!important;color:#825b69!important}'+
+'#app.bb-quality45 #bb-home41-actions button{box-shadow:0 2px 5px #875f7520!important;border:1px solid #dfc5d4!important;border-radius:15px!important;min-height:44px;color:#734c68!important;background:#fff8ef!important}'+
+'#app.bb-quality45 #bb-world30-quick button{background:#fff9ef!important;border:1px solid #e4cad7!important;box-shadow:none!important;color:#76516d!important}'+
+'#app.bb-quality45 #bb-world30-drawer,#app.bb-quality45 #bb-world30-storage{background:#fff9f3f5!important;border:1px solid #e1c9d8!important;box-shadow:0 5px 15px #70516d26!important;border-radius:17px!important}'+
+'#app.bb-quality45 .story-card,#app.bb-quality45 .bay-card{background:#fffaf4f7!important;border:1px solid #dfc5d7!important;color:#69465f!important;box-shadow:0 5px 18px #79516d29!important}'+
+'#app.bb-quality45 .story-card .choice{background:#f4e7f1!important;border:1px solid #dfc6db!important;color:#69465f!important;min-height:44px}'+
+'#app.bb-quality45 #notice{background:#fffaf4f3!important;border:1px solid #dec4d7!important;color:#78506d!important;font-weight:700!important;box-shadow:0 3px 9px #805d7418!important}'+
+'#app.bb-quality45.bb-landscape39 #tray .tile{width:98px!important;min-width:98px!important;max-width:98px!important;height:70px!important;min-height:70px!important;max-height:70px!important}'+
+'#app.bb-quality45.bb-landscape39 #tray .tile img{width:88px!important;height:48px!important;max-height:48px!important}'+
+'#app.bb-quality45.bb-landscape39 #dock button{height:44px!important;min-height:44px!important;padding:5px 10px!important}'+
+'@media(min-width:1200px){#app.bb-quality45.bb-landscape39 #tray .tile{width:107px!important;min-width:107px!important;max-width:107px!important}#app.bb-quality45.bb-landscape39 #tray .tile img{width:97px!important}}';
+document.head.append(css);app.classList.add('bb-quality45');
+const primary=/^(Serve|Give potion|Bottle it|Bake|Next visitor|Next friend|Play)$/i;
+const back=/^(Cloud Cove|Home|Back|Rooms|Map|Back to shop|Back to café)$/i;
+const strips=[dock,sub,tray].filter(Boolean);
+const positions=new Map(),stripKey=new Map();let queued=0,restoring=false;
+function label(b){return b.getAttribute('aria-label')||b.textContent.trim()}
+function scope(el){
+ const id=E.scene?.id||'map',mode=id==='house'?house.room+'|'+house.category:id==='cloud'?cloud.mode+'|'+(cloud.mode==='Potions'?B.potion28.shop.tab:el===tray?label(el.firstElementChild||el):''):id==='cafe'?cafe.mode+'|'+cafe.tab:id==='lagoon'?lagoon.category:'';
+ const labels=[...el.children].map(label);
+ return [id,mode,el.id,labels.length,labels.slice(0,3).join(','),labels.slice(-2).join(',')].join('|')
+}
+function updateStrip(el){
+ for(let b of el.querySelectorAll('button')){
+  const n=label(b);
+  b.classList.toggle('bb45-primary',el===dock&&primary.test(n));
+  b.classList.toggle('bb45-back',el===dock&&back.test(n));
+  if(!b.title)b.title=n;
+  for(let im of b.querySelectorAll('img')){im.draggable=false;if(!im.hasAttribute('alt'))im.alt=''}
+ }
+ const key=scope(el),prior=stripKey.get(el);
+ if(prior!==key){stripKey.set(el,key);el.scrollLeft=positions.get(key)||0}
+ else if(positions.has(key)){const pos=positions.get(key);if(Math.abs(pos-el.scrollLeft)>2)el.scrollLeft=pos}
+}
+function sync(){
+ if(queued){cancelAnimationFrame(queued);queued=0}
+ restoring=true;for(let el of strips)updateStrip(el);restoring=false;
+ if(E.scene?.id==='map')$('location').textContent='Lola’s Boba Bay';
+ B.landscape39?.fit()
+}
+function schedule(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;sync()})}
+for(let el of strips){
+ new MutationObserver(schedule).observe(el,{childList:true});
+ el.addEventListener('scroll',()=>{if(restoring)return;let key=stripKey.get(el);if(key){positions.set(key,el.scrollLeft);if(positions.size>160)positions.delete(positions.keys().next().value)}},{passive:true})
+}
+const go0=E.go.bind(E);E.go=function(id){let result=go0(id);schedule();return result};
+function raster(k){return /^data:image\/(?:webp|png|jpeg);base64,/.test(BAY_EMBED[k]||'')}
+// Prefer a visible sprite pixel to a transparent bounding box when objects overlap.
+// The existing forgiving touch target is retained if no visible alternative exists.
+const masks=new Map();
+function maskFor(k){
+ if(!raster(k))return null;const source=BAY_EMBED[k],cached=masks.get(k);if(cached?.source===source)return cached;
+ const im=E.load(k);if(!im.complete||!im.naturalWidth)return null;
+ try{let cv=document.createElement('canvas'),r=im.naturalWidth/im.naturalHeight;cv.width=Math.max(12,Math.round(Math.min(96,96*r)));cv.height=Math.max(12,Math.round(Math.min(96,96/r)));let c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0,cv.width,cv.height);let pix=c.getImageData(0,0,cv.width,cv.height).data,alpha=new Uint8Array(cv.width*cv.height);for(let i=0;i<alpha.length;i++)alpha[i]=pix[i*4+3];let m={source,w:cv.width,h:cv.height,alpha};masks.set(k,m);if(masks.size>180)masks.delete(masks.keys().next().value);return m}catch{return null}
+}
+function visiblePixel(o,p){
+ if(!o||isPerson(o)||isPet(o)||!raster(o.key))return true;
+ const m=maskFor(o.key);if(!m)return true;
+ const g=R.geometry(o);if(!g||!g.sx||!g.sy)return true;
+ let dx=(p.x-o.x)/g.sx,dy=(p.y-o.y-g.sh*dx)/g.sy,hh=objectHeight(o),x=dx,y=dy+hh/2;
+ if(o.angle){let co=Math.cos(o.angle),si=Math.sin(o.angle);[x,y]=[x*co+y*si,-x*si+y*co]}
+ if(o.flip)x=-x;
+ let u=x/o.w+.5,v=y/hh+.5;
+ if(u<0||u>=1||v<0||v>=1)return false;
+ return m.alpha[Math.floor(v*m.h)*m.w+Math.floor(u*m.w)]>48
+}
+function inside(h,p){if(p.x<h.x||p.x>h.x+h.w||p.y<h.y||p.y>h.y+h.h)return false;if(!h.roomQuad)return true;let sign=0;for(let i=0;i<h.roomQuad.length;i++){let a=h.roomQuad[i],b=h.roomQuad[(i+1)%h.roomQuad.length],v=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);if(Math.abs(v)<2)continue;if(sign&&Math.sign(v)!==sign)return false;sign=Math.sign(v)}return true}
+const pick0=E.pick.bind(E);
+E.pick=function(p){
+ const first=pick0(p);if(E.scene!==house||!first)return first;
+ const list=house.list(),o=list.find(q=>q.id===first.id);if(!o||visiblePixel(o,p))return first;
+ for(let i=this.hits.length-1;i>=0;i--){let h=this.hits[i];if(h===first||!inside(h,p))continue;let q=list.find(v=>v.id===h.id);if(q&&visiblePixel(q,p))return h}
+ return first
+};
+// Only the illustrated alternatives are migrated; never overwrite an explicit new outfit.
+const oldLooks={
+ capy:{Bow:'pet34_1_01_06',Flower:'pet34_1_02_02','Sun hat':'pet34_2_03_04'},
+ capy_cream:{Bow:'pet34_1_01_06',Flower:'pet34_1_02_02','Sun hat':'pet34_2_03_04'},
+ capy_baby:{Flower:'pet34_3_02_05',Scarf:'pet34_3_02_02'},
+ axo_pink:{Bow:'pet34_1_06_07',Flower:'pet34_1_04_05'}
+};
+let changed=false;
+for(let [k,map] of Object.entries(oldLooks)){let prior=saveData.petLooks?.[k],key=map[prior];if(key&&!saveData.petArt34?.[k]&&raster(key)){B.art34.applyLook(k,key);changed=true}}
+if(changed)save();
+B.quality45={sync,visiblePixel,raster,positions,version:'Polish 45'};
+schedule();
+})();
