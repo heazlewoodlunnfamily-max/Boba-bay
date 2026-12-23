@@ -1997,30 +1997,59 @@ function outfitPattern(c,o,base,shade){
 function drawWardrobeHead(c,o){let col=palette[o.color][1];if(o.type==='bow'){rigPath(c,'M233 92Q197 58 201 92Q204 118 233 99Q265 120 269 89Q270 56 233 92Z',col,rigInk,3);rigRound(c,226,85,15,17,5,'#fff3e7',rigInk,2)}else if(o.type==='flower')rigFlower(c,230,91,16,col);else if(o.type==='ears'){rigOval(c,111,33,17,51,col,rigInk,3);rigOval(c,185,33,17,51,col,rigInk,3);rigOval(c,111,32,7,35,'#fff2e7',null);rigOval(c,185,32,7,35,'#fff2e7',null);rigPath(c,'M92 62Q150 32 205 62',null,col,12)}else{rigPath(c,'M102 62L92 23L130 42L150 9L172 42L209 23L198 62Z',col,rigInk,3);sparkle(c,150,40,13,'#fff2b4')}}
 const oldShoe=rigShoe;
 rigShoe=function(c,type,col,shade){let q=shoeById.get(type);if(q){let p=palette[q.color];oldShoe(c,q.type,p[1],p[2]);return}return oldShoe(c,type,col,shade)};
+/* LOLA 35 — Align the original illustrated face over the body, with relaxed shoulders,
+   continuous standing legs, balanced feet and independently articulated action poses. */
+const stance35=Object.freeze({bodyScale:1.16,headX:-24,headY:-5,hips:[124,176],hipY:388,shoulders:[107,193],shoulderY:291,upper:43,forearm:36,shoeScale:.84});
+function naturalPose35(key,pose,time,quiet){
+ const p=rigPose(pose,time,quiet);
+ if(key!=='ruby'||(pose!=='idle'&&POSE_TRACKS[pose]))return p;
+ return {...p,arm:[.28,-.28],elbow:[.055,-.055],leg:[.022,-.022],knee:[0,0],head:p.head*.35,bob:p.bob*.35,tilt:0};
+}
+B.lola35={geometry:stance35,idle:()=>naturalPose35('ruby','idle',0,true),version:'Lola 35'};
 drawRig=function(engine,key,x,y,h,look={},opts={}){
  const custom=wardrobeById.get(look.style);if(custom)look={...look,style:custom.style,color:custom.color};
- const c=engine.ctx,pose=opts.pose||'idle',p=rigPose(pose,(opts.time??engine.time)/1000,engine.quiet),k=hasRig(key)?key:'ruby',skin=RIG_SKINS[k],palette=RIG_COLORS[look.color]||RIG_COLORS[0],base=palette[1],shade=palette[2],style=look.style||RIG_DEFAULTS[k][0],shoe=look.shoe||'sneakers',s=h/500;
+ const c=engine.ctx,pose=opts.pose||'idle',p=naturalPose35(key,pose,(opts.time??engine.time)/1000,engine.quiet),k=hasRig(key)?key:'ruby',skin=RIG_SKINS[k],palette=RIG_COLORS[look.color]||RIG_COLORS[0],base=palette[1],shade=palette[2],style=look.style||RIG_DEFAULTS[k][0],shoe=look.shoe||'sneakers',s=h/500;
  let floorY=y+(p.seat?-h*.07:0);c.save();c.translate(x,floorY);c.scale(s*(opts.flip?-1:1),s);c.rotate((opts.angle||0)+p.tilt);c.translate(-150,-500+p.bob);let shift=p.seat?37:0; c.translate(0,shift);
  const cloth=(a,b=0)=>grad(c,0,0,110,110,[a,'#fff1f3',b||a]);
+ const lola=k==='ruby',relaxed=lola&&(pose==='idle'||!POSE_TRACKS[pose]);
+ c.save();
+ if(lola){c.translate(150,0);c.scale(stance35.bodyScale,1);c.translate(-150,0)}
  // Back-mounted bag, separately attached to the torso.
  if(look.bag==='backpack') {rigRound(c,80,282,54,94,18,'#b79ce2');rigRound(c,81,319,39,41,13,'#f6c6e6');rigPath(c,'M87 290 Q94 273 104 281',null,rigInk,3)}
- // Hip and knee joints. Pants and socks are part of the moving limb layers.
- for(let i=0;i<2;i++){let side=i?-1:1;c.save();c.translate(i?169:131,383-shift*.45);c.rotate(p.leg[i]);let long=['overalls','pyjamas','raincoat','tracksuit'].includes(style),covered=long||style==='apron';rigRound(c,-16,-7,32,55,12,long?shade:skin[0]);if(long)rigPath(c,'M-10 7V39',null,base,2.5);c.translate(0,46);c.rotate(p.knee[i]);rigRound(c,-14,-5,28,49,10,long?base:skin[0]);if(!long&&shoe==='sneakers'){rigRound(c,-13,21,26,22,5,'#fff7ed');rigPath(c,'M-10 26H10',null,shade,2.5)}c.translate(0,43);rigShoe(c,shoe==='bare'?'bare':shoe,shoe==='bare'?skin[0]:base,shade);c.restore()}
+ // Hip and knee joints. Standing legs are a single continuous silhouette, not two visibly joined blocks.
+ for(let i=0;i<2;i++){
+  let side=i?1:-1,long=['overalls','pyjamas','raincoat','tracksuit'].includes(style);
+  c.save();c.translate(relaxed?stance35.hips[i]:(i?169:131),relaxed?stance35.hipY:383-shift*.45);c.rotate(p.leg[i]);
+  if(relaxed){
+   rigRound(c,-15,-5,30,96,12,long?grad(c,-15,0,30,88,[base,shade]):skin[0],rigInk,3);
+   if(long)rigPath(c,'M-9 6V77',null,shade,2);
+   if(!long&&shoe==='sneakers'){rigRound(c,-14,68,28,23,6,'#fff7ed',rigInk,2.5);rigPath(c,'M-10 74H10',null,shade,2)}
+   c.translate(0,91);c.scale(side*stance35.shoeScale,1);
+  }else{
+   rigRound(c,-16,-7,32,55,12,long?shade:skin[0]);
+   if(long)rigPath(c,'M-10 7V39',null,base,2.5);
+   c.translate(0,46);c.rotate(p.knee[i]);rigRound(c,-14,-5,28,49,10,long?base:skin[0]);
+   if(!long&&shoe==='sneakers'){rigRound(c,-13,21,26,22,5,'#fff7ed');rigPath(c,'M-10 26H10',null,shade,2.5)}
+   c.translate(0,43);if(lola)c.scale(side*.93,1);
+  }
+  rigShoe(c,shoe==='bare'?'bare':shoe,shoe==='bare'?skin[0]:base,shade);c.restore();
+ }
  // Neck; sleeves and hands pivot around the shoulders, then elbow.
- rigRound(c,137,260,26,31,11,skin[0],skin[1],2.5);
+ rigRound(c,137,lola?267:260,26,lola?30:31,11,skin[0],skin[1],2.5);
  let short=['tee','dress','overalls','swimsuit','apron','pinafore'].includes(style);
  // Smooth linked shoulders, elbows and hands, rather than separate bulky rounded blocks.
  for(let i=0;i<2;i++){
-  let side=i?1:-1,ax=i?192:108,ay=284;
+  let side=i?1:-1,ax=lola?stance35.shoulders[i]:(i?192:108),ay=lola?stance35.shoulderY:284;
   let angle=p.arm[i],elbow=p.elbow[i];
-  if(pose==='idle'){angle=i?-.20:.20;elbow=i?.04:-.04}
-  if(pose==='sit'){angle=i?-.37:.37;elbow=i?.58:-.58}
-  let bx=ax-Math.sin(angle)*38,by=ay+Math.cos(angle)*38;
-  let cx=bx-Math.sin(angle+elbow)*33,cy=by+Math.cos(angle+elbow)*33;
+  if(!lola&&pose==='idle'){angle=i?-.20:.20;elbow=i?.04:-.04}
+  if(pose==='sit'){angle=i?-.30:.30;elbow=i?.50:-.50}
+  let upper=lola?stance35.upper:38,lower=lola?stance35.forearm:33;
+  let bx=ax-Math.sin(angle)*upper,by=ay+Math.cos(angle)*upper;
+  let cx=bx-Math.sin(angle+elbow)*lower,cy=by+Math.cos(angle+elbow)*lower;
   c.save();c.lineCap='round';c.lineJoin='round';
   function strokeArm(points,color,width){c.beginPath();c.moveTo(points[0][0],points[0][1]);if(points.length===3)c.quadraticCurveTo(points[1][0],points[1][1],points[2][0],points[2][1]);else c.lineTo(points[1][0],points[1][1]);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
-  strokeArm([[ax,ay],[bx,by],[cx,cy]],rigInk,26);
-  strokeArm([[ax,ay],[bx,by],[cx,cy]],short?skin[0]:base,19);
+  strokeArm([[ax,ay],[bx,by],[cx,cy]],rigInk,lola?24:26);
+  strokeArm([[ax,ay],[bx,by],[cx,cy]],short?skin[0]:base,lola?18:19);
   if(short&&style!=='swimsuit'){
    let mx=ax+(bx-ax)*.55,my=ay+(by-ay)*.55;
    strokeArm([[ax,ay],[mx,my]],rigInk,27);
@@ -2050,7 +2079,8 @@ drawRig=function(engine,key,x,y,h,look={},opts={}){
  if(custom)outfitPattern(c,custom,base,shade);
  // Bag strap follows the torso. Hair/head is always above the garment.
  if(look.bag==='heart_bag'){rigPath(c,'M108 278L191 359',null,'#ae6da1',7);rigHeart(c,191,365,23,'#f4b6d1')}
- c.save();c.translate(150,269);c.rotate(p.head);c.translate(-150,-269);let expression=opts.expression||(look.expression&&look.expression!=='auto'?look.expression:({dance:'excited',wave:'delighted',reach:'focused',sip:'happy',slide:'excited',swim:'happy',sit:'happy'}[pose]||'happy'));if(k==='ruby'&&expression==='happy'&&!engine.quiet){let blink=(engine.time+147)%4870;if(blink<55||blink>4815)expression='halfblink';else if(blink<135)expression='blink';else if(blink<195)expression='halfblink';}let faceKey='rig_head_'+k+(k==='ruby'?'_'+expression:'');if(!ASSET_MANIFEST[faceKey])faceKey='rig_head_'+k;engine.img(faceKey,0,0,300,340);if(accessoryById.has(look.head)){drawWardrobeHead(c,accessoryById.get(look.head))}else if(look.head==='flower')rigFlower(c,230,91,15,'#f8c5de');else if(look.head==='bow'){rigPath(c,'M236 85Q202 54 205 94Q204 116 236 96Q269 117 268 88Q266 54 236 85Z','#f5afd0');rigRound(c,230,83,12,14,5,'#ec8fbc')}else if(look.head){let v=look.head;let box=v==='bucket_hat'?[53,11,194,118]:v==='cat_ears'?[53,-1,194,107]:[27,73,246,160];engine.img(v,...box)}if(look.face==='sunglasses')engine.img('sunglasses',57,146,187,71);c.restore();c.restore();
+ c.restore();
+ c.save();c.translate(150,269);c.rotate(p.head);c.translate(-150,-269);if(lola)c.translate(stance35.headX,stance35.headY);let expression=opts.expression||(look.expression&&look.expression!=='auto'?look.expression:({dance:'excited',wave:'delighted',reach:'focused',sip:'happy',slide:'excited',swim:'happy',sit:'happy'}[pose]||'happy'));if(k==='ruby'&&expression==='happy'&&!engine.quiet){let blink=(engine.time+147)%4870;if(blink<55||blink>4815)expression='halfblink';else if(blink<135)expression='blink';else if(blink<195)expression='halfblink';}let faceKey='rig_head_'+k+(k==='ruby'?'_'+expression:'');if(!ASSET_MANIFEST[faceKey])faceKey='rig_head_'+k;engine.img(faceKey,0,0,300,340);if(accessoryById.has(look.head)){drawWardrobeHead(c,accessoryById.get(look.head))}else if(look.head==='flower')rigFlower(c,230,91,15,'#f8c5de');else if(look.head==='bow'){rigPath(c,'M236 85Q202 54 205 94Q204 116 236 96Q269 117 268 88Q266 54 236 85Z','#f5afd0');rigRound(c,230,83,12,14,5,'#ec8fbc')}else if(look.head){let v=look.head;let box=v==='bucket_hat'?[53,11,194,118]:v==='cat_ears'?[53,-1,194,107]:[27,73,246,160];engine.img(v,...box)}if(look.face==='sunglasses')engine.img('sunglasses',57,146,187,71);c.restore();c.restore();
  const actualH=h*(p.seat?.87:1);return{x:x-h*.30,y:y-actualH,w:h*.60,h:actualH};
 };
 function current(){return rigLook('ruby')}
