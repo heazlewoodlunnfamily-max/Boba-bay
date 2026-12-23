@@ -2454,7 +2454,7 @@ const model=saveData.world30;
 if(!Array.isArray(model.pocket))model.pocket=[];
 let play=model.play!==false,drawer=null,openCabinet=null,down=null,dragMoved=false,carryPoint=null;
 const actor=o=>!!o&&(isPerson(o)||isPet(o)),name=o=>defs.get(o?.key)?.name||'';
-const cabinet=o=>o&&!actor(o)&&/wardrobe|cupboard|dresser|drawers|cabinet|pantry|toy box|fridge|storage box|storage unit|sideboard/i.test(name(o));
+const cabinet=o=>o&&!actor(o)&&/wardrobe|cupboard|dresser|drawers|cabinet|pantry|toy box|toy chest|fridge|storage box|storage unit|sideboard/i.test(name(o));
 const seat=o=>o&&!actor(o)&&!R.isWall(o)&&defs.get(o.key)?.cat!=='Toys'&&/sofa|loveseat|armchair|chair|pouffe|stool|beanbag|bed|daybed|couch|nest|bench/i.test(name(o));
 const prop=o=>!!o&&!actor(o)&&!R.isWall(o)&&!R.isFurniture(o)&&defs.get(o.key)?.cat!=='Rugs'&&o.w<=255;
 const food=o=>/boba|drink|bottle|cupcake|cake|cookie|macaron|donut|doughnut|fruit|snack|milk|pearls|tea|juice/i.test(name(o))&&!/lamp|cart|display|machine|neon|ornament|cushion|pillow|plush|light|sign|picture|wall|figurine/i.test(name(o));
