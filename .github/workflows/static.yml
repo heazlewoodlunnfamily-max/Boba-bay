@@ -89,6 +89,7 @@ jobs:
               assert payload[:4]==b'RIFF' and payload[8:12]==b'WEBP'
           patch += '\n'+Path('art34-game.js').read_text(encoding='utf-8')
           assert 'B.art34=' in patch
+          assert 'B.cafe37=' in patch, 'Close-up cafe workbench missing'
           assert 'B.lola35=' in patch, 'Natural Lola stance missing'
           assert 'B.home36=' in patch, 'Cloud Cove navigation missing'
           patch = 'window.__bbBundledArt33='+json.dumps(art33,separators=(',',':'))+';window.__bbBundledArt34='+json.dumps({'version':34,'items':art34},separators=(',',':'))+';\n'+patch
@@ -140,7 +141,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 36')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 37')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -610,6 +611,27 @@ jobs:
               drawRig(E,'ruby',870,800,540,rigLook('ruby'),{pose:'sit'});
               document.documentElement.dataset.lola35Test='passed';
 
+              // Cafe 37: cup scale, independent close-up, single placed decorations and real pinch.
+              const CF37=B.cafe37;if(!CF37||!B.cup37||B.cup37.normalScale>.65||B.cup37.servedScale>.35)throw Error('Cup proportions were not reduced');
+              B.go('cafe');B.cafe.switchMode('snack');A34.chooseBase(A34.bases.find(a=>a.key==='bake34_6_03_03'));A34.applyIcing(A34.icings[1]);
+              CF37.setZoom(1.65);B.cafe.refresh();E.hits=[];B.cafe.draw(E.ctx);
+              if(!E.hits.some(a=>a.id==='cafe37-work'))throw Error('Close-up workbench not drawn');
+              let ar37=CF37.decorationArea(B.cafe.snack),v37=CF37.view;
+              if(!CF37.addTopping('#f7cc69',{x:v37.x+ar37.cx*v37.scale,y:v37.y+ar37.cy*v37.scale}))throw Error('Precise topping placement failed');
+              if(B.cafe.snack.decor37.length!==1)throw Error('A single touch should place one decoration');
+              if(CF37.addTopping('#ef9ac3',{x:v37.x-250,y:v37.y-10}))throw Error('Decoration placed outside pastry');
+              CF37.setZoom(1);B.cafe.refresh();E.hits=[];B.cafe.draw(E.ctx);
+              let z37=CF37.view;E.down(ev2(221,z37.x-26,z37.y-83));E.down(ev2(222,z37.x+26,z37.y-83));
+              E.move(ev2(222,z37.x+100,z37.y-83));
+              if(!CF37.pinching||CF37.zoom<=1.5)throw Error('Two-finger pastry zoom failed');
+              E.up(ev2(222,z37.x+100,z37.y-83));E.up(ev2(221,z37.x-26,z37.y-83));
+              if(CF37.pinching||B.cafe.served)throw Error('Pinch inadvertently served a pastry');
+              B.cafe.switchMode('drink');B.cafe.newDrink();B.cafe.pour(teaFlavours[0]);B.cafe.topping('pearls',pearlOptions[0][1]);B.cafe.topping('straw','#ee83bf');B.cafe.seal();
+              CF37.setZoom(1.8);E.hits=[];B.cafe.draw(E.ctx);
+              if(!E.hits.some(a=>a.id==='cafe37-work')||!B.cafe.drink.layers.length||!B.cafe.drink.pearls.length)throw Error('Boba ingredients did not persist in close-up');
+              B.cafe.serve();if(!B.cafe.served)throw Error('Zoomed boba could not be served');
+              document.documentElement.dataset.cafe37Test='passed';
+
 
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
@@ -619,7 +641,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 36 - Clean home map and Cloud Cove potion shop')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 37 - Cloud Cove navigation, close-up cafe and precise bakery')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -671,6 +693,7 @@ jobs:
           assert 'data-art33-test="passed"' in s, 'Art 33 checks did not complete'
           assert 'data-art34-test="passed"' in s, 'Art 34 checks did not complete'
           assert 'data-lola35-test="passed"' in s, 'Lola stance checks did not complete'
+          assert 'data-cafe37-test="passed"' in s, 'Cafe close-up checks did not complete'
           assert 'data-home36-test="passed"' in s, 'Cloud Cove navigation checks did not complete'
           print('Real browser: 424 supplied artwork images, automatic furniture, nursery pets, independent icing and customer service passed.')
           print('Real browser: direct character seating, furniture attachment, dismount and 90-piece catalogue import passed.')
