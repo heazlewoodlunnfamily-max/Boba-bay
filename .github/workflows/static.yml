@@ -268,7 +268,7 @@ jobs:
               if(!h.list().some(o=>o.surface==='left')||!h.list().some(o=>o.surface==='right'))throw Error('Suite side-wall decor missing');
               if(!h.list().some(o=>o.parentId))throw Error('Suite tabletop objects missing');
               if(!document.querySelector('.top #dock')||!document.querySelector('#bb-premium-carousel #tray'))throw Error('New studio layout missing');
-              if(document.querySelectorAll('#tray .bb-premium-item').length<18)throw Error('Suite inventory missing');
+              if(document.querySelectorAll('#tray .bb-art33-tile').length!==40)throw Error('Suite approved furniture inventory missing');
               const newImages=await Promise.all(P.newKeys.map(k=>new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(true);i.onerror=()=>resolve(false);i.src=window.BAY_EMBED[k]})));
               if(!newImages.every(Boolean))throw Error('A new furniture illustration failed to decode');
               const sofa=h.list().find(o=>o.key==='catalog_0_2');h.selected=sofa.id;E.hits=[];h.draw(E.ctx);
@@ -419,7 +419,7 @@ jobs:
               const bedroomBefore=JSON.stringify(B.saveData.rooms.bedroom);
               PL.open();
               if(h.room!=='playroom'||h.list().filter(o=>PL.keys.includes(o.key)).length<8)throw Error('Furnished plush room missing');
-              if(document.querySelectorAll('#tray .bb-plush29').length<16)throw Error('Plush inventory missing');
+              if(document.querySelectorAll('#tray .bb-art33-tile').length!==50)throw Error('Approved room toy inventory missing');
               if([...document.querySelectorAll('#tray [aria-label]')].some(b=>/baby bottle|rattle|toy train/i.test(b.getAttribute('aria-label'))))throw Error('Toddler items remain in plush inventory');
               const plushImages=await Promise.all(PL.keys.map(k=>new Promise(resolve=>{let i=new Image();i.onload=()=>resolve(true);i.onerror=()=>resolve(false);i.src=window.BAY_EMBED[k]})));
               if(!plushImages.every(Boolean))throw Error('Plush illustration decoding failed');
