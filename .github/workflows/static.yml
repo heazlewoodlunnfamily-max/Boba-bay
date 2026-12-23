@@ -90,6 +90,7 @@ jobs:
           patch += '\n'+Path('art34-game.js').read_text(encoding='utf-8')
           assert 'B.art34=' in patch
           assert 'B.cafe37=' in patch, 'Close-up cafe workbench missing'
+          assert 'B.spa43=' in patch, 'Illustrated pet spa missing'
           assert 'B.lola35=' in patch, 'Natural Lola stance missing'
           assert 'B.home36=' in patch, 'Cloud Cove navigation missing'
           assert 'B.landscape39=' in patch, 'Landscape layout missing'
@@ -144,7 +145,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 42')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 43')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -697,6 +698,24 @@ jobs:
               E.scene.draw(E.ctx);
               document.documentElement.dataset.dressing42Test='passed';
 
+              const SP=B.spa43;if(!SP)throw Error('Illustrated spa missing');
+              B.home36.openCove();B.cloud.switch('Pet spa');await SP.ready();
+              SP.selectPet('capy');SP.action('wash');E.hits=[];B.cloud.draw(E.ctx);
+              if(SP.currentArt!=='pet34_1_01_05'||SP.activity!=='bath')throw Error('Capybara bath illustration missing');
+              if(!SP.renderedKeys.length||SP.renderedKeys.some(k=>!SP.raster(k)))throw Error('Vector artwork in pet spa');
+              const spHit=E.hits.find(h=>h.id==='spa43-pet');if(!spHit)throw Error('Pet is not touchable');
+              spHit.drag.start({x:800,y:500});spHit.drag.move({x:875,y:530},{moved:true});spHit.drag.end({x:875,y:530},{moved:true});
+              SP.action('dry');if(SP.currentArt!=='pet34_1_01_06')throw Error('Illustrated spa robe missing');
+              SP.selectPet('capy_baby');SP.action('wash');if(SP.currentArt!=='pet34_3_03_07')throw Error('Baby bath illustration missing');
+              SP.selectPet('axo_lilac');SP.action('wash');if(!SP.currentArt.startsWith('spa43_lilac_')||!SP.raster(SP.currentArt))throw Error('Lilac axolotl bath not raster');
+              SP.selectPet('axo_blue');SP.action('wash');if(!SP.currentArt.startsWith('spa43_blue_')||!SP.raster(SP.currentArt))throw Error('Blue axolotl bath not raster');
+              SP.selectPet('capy');SP.openTab('Looks');
+              if(document.querySelectorAll('#tray .tile').length<9)throw Error('Illustrated pet dress-up missing');
+              if(!SP.chooseLook('pet34_1_02_01')||SP.currentArt!=='pet34_1_02_01')throw Error('Approved pet costume failed');
+              B.go('map');B.home36.openCove();B.cloud.switch('Pet spa');SP.selectPet('capy');if(SP.currentArt!=='pet34_1_02_01')throw Error('Pet outfit not saved');
+              SP.selectPet('cat');E.hits=[];B.cloud.draw(E.ctx);if(SP.currentArt!=='approved33_t_01_03'||SP.renderedKeys.some(k=>!SP.raster(k)))throw Error('Kitten still using vector artwork');
+              document.documentElement.dataset.spa43Test='passed';
+
 
               document.documentElement.dataset.decorTest='passed';
               document.documentElement.dataset.decorAssets=String(images.length);
@@ -741,7 +760,7 @@ jobs:
               B.go('cafe');B.cafe.switchMode('drink');check('Café');
               B.cafe.switchMode('snack');check('Bakery');
               B.go('nursery');check('Nursery');
-              B.home36.openCove();check('Cloud Cove');B.cloud.switch('Potions');check('Potions');
+              B.home36.openCove();check('Cloud Cove');B.cloud.switch('Pet spa');check('Pet Spa');B.cloud.switch('Potions');check('Potions');
               B.decorStudio.open('bedroom');B.world30.setPlay(false);check('Decorating');
               const editWidth=document.getElementById('stage').getBoundingClientRect().width;
               B.world30.setPlay(true);check('Free play');
@@ -756,7 +775,7 @@ jobs:
           (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
 
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 42 - Whole pastries, vivid potions, empty tables and new costumes')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 43 - Illustrated pet spa, new outfits and empty tables')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -813,6 +832,8 @@ jobs:
           assert 'data-magic40-test="passed"' in s, 'Magical potion close-up checks did not complete'
           assert 'data-quality41-test="passed"' in s, 'Empty tables, removal and whole pastry checks did not complete'
           assert 'data-dressing42-test="passed"' in s, 'New dressing collection checks did not complete'
+          assert 'data-spa43-test="passed"' in s, 'Illustrated pet spa checks did not complete'
+          print('Real browser: raster pet spa, bathing, grooming, costume selection and outfit persistence passed.')
           assert 'data-home36-test="passed"' in s, 'Cloud Cove navigation checks did not complete'
           print('Real browser: 424 supplied artwork images, automatic furniture, nursery pets, independent icing and customer service passed.')
           print('Real browser: direct character seating, furniture attachment, dismount and 90-piece catalogue import passed.')
