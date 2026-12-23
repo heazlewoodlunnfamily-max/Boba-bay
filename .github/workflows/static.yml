@@ -90,6 +90,7 @@ jobs:
           patch += '\n'+Path('art34-game.js').read_text(encoding='utf-8')
           assert 'B.art34=' in patch
           assert 'B.lola35=' in patch, 'Natural Lola stance missing'
+          assert 'B.home36=' in patch, 'Cloud Cove navigation missing'
           patch = 'window.__bbBundledArt33='+json.dumps(art33,separators=(',',':'))+';window.__bbBundledArt34='+json.dumps({'version':34,'items':art34},separators=(',',':'))+';\n'+patch
           print('Bundled 424 approved furniture, animal and bakery sprites.')
           patch_hash = hashlib.sha256(patch.encode()).hexdigest()[:12]
@@ -139,7 +140,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 35')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 36')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -478,16 +479,26 @@ jobs:
               // Recovery 31: map destinations remain visible in a tablet-sized landscape viewport.
               const RC=B.recovery31;if(!RC)throw Error('Recovery module missing');
               B.go('map');
-              const entrance=document.querySelector('.bb-map-nursery'),direct=document.querySelector('[aria-label="Open nursery"]');
+              const entrance=document.querySelector('.bb-map-nursery'),direct=entrance;
               if(!entrance||!direct||direct.closest('[hidden]'))throw Error('Nursery entrance missing');
-              if(!document.querySelector('[aria-label="Open potion shop"]'))throw Error('Potion store entrance missing');
+              if(document.querySelectorAll('#overlay .bb-map-nursery').length!==1||document.querySelector('#overlay .bb-recovery-pot,#overlay .bb-cosy-map')||getComputedStyle(document.querySelector('.bb-recovery-places')).display!=='none')throw Error('Homepage contains duplicate destination controls');
               const stageRect=document.getElementById('stage').getBoundingClientRect(),entryRect=entrance.getBoundingClientRect();
               if(entryRect.top<stageRect.top||entryRect.bottom>stageRect.bottom+1)throw Error('Nursery entrance outside map');
               direct.click();if(E.scene.id!=='nursery')throw Error('Nursery could not open from map');
               E.hits=[];B.nursery.draw(E.ctx);
               if(!E.hits.some(h=>h.id==='nursery27-baby-0'))throw Error('Nursery interaction missing after recovery');
-              B.go('map');document.querySelector('[aria-label="Open potion shop"]').click();
-              if(E.scene.id!=='cloud'||B.cloud.mode!=='Potions')throw Error('Potion store could not open');
+              B.cloud.mode='Potions';B.go('map');E.hits=[];E.scene.draw(E.ctx);
+              const cloudMapHit=E.hits.find(h=>h.id==='cloud');
+              if(!cloudMapHit)throw Error('Cloud Cove map destination missing');
+              cloudMapHit.action();
+              if(E.scene.id!=='cloud'||B.cloud.mode!=='Islands')throw Error('Cloud Cove did not open its island map');
+              if(document.querySelector('#tray .bb-cove-potions')!==document.querySelector('#tray').firstElementChild)throw Error('Potion shop is not easy to find in Cloud Cove');
+              if(!document.querySelector('#tray [aria-label="Quiet space"]'))throw Error('Quiet space not reachable within Cloud Cove');
+              E.hits=[];B.cloud.draw(E.ctx);
+              const cottage=E.hits.find(h=>h.id==='island-Potions');if(!cottage||cottage.w<400)throw Error('Illustrated potion cottage is not interactive');
+              cottage.action();
+              if(E.scene.id!=='cloud'||B.cloud.mode!=='Potions')throw Error('Potion store could not open from Cloud Cove');
+              document.documentElement.dataset.home36Test='passed';
               E.hits=[];B.cloud.draw(E.ctx);
               const petArt=RC.keys.flatMap(k=>[k,'pet_'+k+'_rest','pet_'+k+'_walk_0','pet_'+k+'_swim_0']);
               const cleanImages=await Promise.all(petArt.map(k=>new Promise(resolve=>{let im=new Image();im.onload=()=>resolve(im.naturalWidth===ASSET_MANIFEST[k].size[0]&&im.naturalHeight===ASSET_MANIFEST[k].size[1]);im.onerror=()=>resolve(false);im.src=window.BAY_EMBED[k]})));
@@ -608,7 +619,7 @@ jobs:
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 35 - Approved artwork and natural character stance')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 36 - Clean home map and Cloud Cove potion shop')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -660,6 +671,7 @@ jobs:
           assert 'data-art33-test="passed"' in s, 'Art 33 checks did not complete'
           assert 'data-art34-test="passed"' in s, 'Art 34 checks did not complete'
           assert 'data-lola35-test="passed"' in s, 'Lola stance checks did not complete'
+          assert 'data-home36-test="passed"' in s, 'Cloud Cove navigation checks did not complete'
           print('Real browser: 424 supplied artwork images, automatic furniture, nursery pets, independent icing and customer service passed.')
           print('Real browser: direct character seating, furniture attachment, dismount and 90-piece catalogue import passed.')
           print('Real browser: drag glitter, add charms, custom bottle pixels, finishing, customer orders and persistence passed.')

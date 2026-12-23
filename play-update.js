@@ -2620,3 +2620,58 @@ const go0=E.go.bind(E);E.go=function(id){let r=go0(id);refreshEntry();return r};
 B.art33={validPack,install,importPack,openArt,get count(){return approved.length},get items(){return approved},version:'Art 33'};
 refreshEntry();if(E.scene===house)house.refresh();
 })();
+
+
+/* HOME 36 — one illustrated home map, with the potion shop inside Cloud Cove. */
+(function(){
+'use strict';
+if(window.__bbHome36)return;window.__bbHome36=true;
+const B=window.BobaBay,app=$('app'),map=E.scenes.get('map');
+const css=document.createElement('style');css.textContent=
+'#app.bb-home36 .top #home{display:none!important}'+
+'#app.bb-home36 .top #location{visibility:hidden;flex:1}'+
+'#app.bb-home36 .bb-recovery-places,#app.bb-home36 .bb-art33-header{display:none!important}'+
+'#app.bb-home36 #stage[data-scene="map"] .bb-map-nursery{display:flex;align-items:center;gap:5px;padding:5px 10px 5px 5px;border:2px solid #e4b9d8;background:#fff8eff5;border-radius:24px;min-height:44px;font-size:13px;color:#75466f;box-shadow:0 3px 5px #78506c26}'+
+'#app.bb-home36 .bb-map-nursery img{width:39px;height:34px;object-fit:contain;pointer-events:none}'+
+'#app.bb-home36 .bb-map-nursery span{white-space:nowrap}'+
+'#app.bb-cove36 #tray .bb-cove-potions{width:106px;min-width:106px;border-color:#b99bd1;background:#f4e5fb}'+
+'@media(max-width:650px){#app.bb-home36 #stage[data-scene="map"] .bb-map-nursery{font-size:10px;min-height:38px;padding:3px 7px 3px 3px}#app.bb-home36 .bb-map-nursery img{width:30px;height:28px}}';
+document.head.append(css);
+function cove(){go('cloud');if(cloud.mode!=='Islands')cloud.switch('Islands')}
+function potions(){cloud.switch('Potions')}
+const enter0=map.enter.bind(map);
+map.enter=function(){
+ enter0();const overlay=$('overlay');
+ for(const el of overlay.querySelectorAll('.bb-map-nursery,.bb-recovery-pot,.bb-cosy-map'))el.remove();
+ // Nursery has no separate painted building on the current map; retain one visible illustrated entrance.
+ const n=button('Nursery',()=>go('nursery'),{aria:'Open nursery'});n.className='bb-map-nursery';
+ const im=document.createElement('img');im.alt='';im.src=BAY_EMBED.capy_baby;n.prepend(im);overlay.append(n);
+ app.classList.add('bb-home36');
+};
+const mapDraw=map.draw.bind(map);
+map.draw=function(c){mapDraw(c);const h=E.hits.find(q=>q.id==='cloud');if(h)h.action=cove};
+const coveRefresh=cloud.refresh.bind(cloud);
+cloud.refresh=function(){
+ coveRefresh();
+ if(this.mode!=='Islands')return;
+ const tray=$('tray');
+ for(const b of tray.querySelectorAll('[aria-label="Potions"],[aria-label="Potion shop"]'))b.remove();
+ const p=tile('Potion shop','magic_recipe_rainbow',potions);p.classList.add('bb-cove-potions');tray.prepend(p);
+ $('location').textContent='Cloud Cove';
+};
+const coveDraw=cloud.draw.bind(cloud);
+cloud.draw=function(c){
+ coveDraw(c);if(this.mode!=='Islands')return;
+ // Put the sign on the existing illustrated potion cottage, not on the home map.
+ const h=E.hits.find(q=>q.id==='island-Potions');
+ if(h){h.x=16;h.y=390;h.w=430;h.h=395;h.action=potions}
+ else E.hit('island-Potions',16,390,430,395,potions);
+ rounded(c,126,594,228,72,32,'#fff5fafc','#c37cd2',4);
+ txt(c,'Potion shop',240,630,27,'#653278');
+};
+function sync(){app.classList.toggle('bb-home36',E.scene===map);app.classList.toggle('bb-cove36',E.scene===cloud)}
+const go0=E.go.bind(E);
+E.go=function(id){const result=go0(id);sync();return result};
+B.home36={openCove:cove,version:'Home 36'};
+if(E.scene===map)map.enter();else if(E.scene===cloud)cloud.refresh();sync();
+})();
