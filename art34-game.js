@@ -596,3 +596,80 @@ if(changed)save();
 B.quality45={sync,visiblePixel,raster,positions,version:'Polish 45'};
 schedule();
 })();
+
+
+/* PORTRAIT 47 — an artwork-first home directory, correctly proportioned scenes,
+   a single row header and accessible room thumbnails on phones and tablets. */
+(function(){
+'use strict';
+if(window.__bbPortrait47)return;window.__bbPortrait47=true;
+const B=window.BobaBay,app=$('app'),stage=$('stage'),tray=$('tray'),map=E.scenes.get('housemap'),header=app.querySelector('.top');
+const mq=matchMedia('(orientation: portrait)');
+const style=document.createElement('style');style.id='bb-portrait47-style';style.textContent=
+'#app.bb-homehub47 #bb-direct-collapse,#app.bb-homehub47 .bb-suite-entry,#app.bb-homehub47 #bb-art33-header,#app.bb-homehub47 #dock:empty,#app.bb-homehub47 #bb-sub:empty{display:none!important}'+
+'#app.bb-homehub47 #location{visibility:visible!important;display:block!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:20px}'+
+'#app.bb-homehub47 #tray .bb47-room img{object-fit:cover!important;border-radius:11px;object-position:center}'+
+'#app.bb-homehub47 #tray .bb47-room span{max-width:none!important;max-height:none!important;overflow:visible!important;line-height:1.14!important;white-space:normal!important}'+
+'#app.bb-homehub47 #tray .bb47-room{touch-action:pan-x!important}'+
+'#app.bb-homehub47 #tray .bb47-room.bb47-special img{object-fit:contain!important;background:#f2e5f0}'+
+'#app.bb-homehub47 #tray .bb47-special{background:#f8edf3!important}'+
+'@media (orientation:portrait){'+
+'html,body{max-width:100%;overflow-x:hidden}'+
+'#app.bb-portrait47{width:100%!important;max-width:100%!important;height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important;gap:8px!important;padding:max(6px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))!important}'+
+'#app.bb-portrait47 .top{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;min-width:0;width:100%!important;max-width:100%;height:46px!important;min-height:46px!important;flex:0 0 46px!important;gap:4px!important;padding:1px 0!important;margin:0!important}'+
+'#app.bb-portrait47 .top .topbtn,#app.bb-portrait47.bb-premium-house .top .topbtn:not(#home),#app.bb-portrait47.bb-premium-house #home{min-height:40px!important;height:40px!important;min-width:40px!important;width:40px!important;flex:0 0 40px!important;padding:0!important;border-radius:13px!important;font-size:18px!important;justify-content:center}'+
+'#app.bb-portrait47 .top .topbtn span,#app.bb-portrait47 #home .bb-logo-word{display:none!important}'+
+'#app.bb-portrait47 #home .bb-logo-icon{width:25px!important;height:31px!important}'+
+'#app.bb-portrait47 #location{flex:1 1 0;min-width:0;max-width:100%;font-size:clamp(14px,3.7vw,20px)!important;line-height:1.1!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;text-align:center}'+
+'#app.bb-portrait47 #boba-build-version{display:none!important}'+
+'#app.bb-portrait47 #stage,#app.bb-portrait47 #stage[data-scene="map"],#app.bb-portrait47.bb-world30-play #stage{flex:0 0 auto!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:var(--bb47-ratio,1.7777778)!important;margin:0!important;align-self:center;border-radius:15px!important}'+
+'#app.bb-portrait47 #world{display:block;width:100%!important;height:100%!important;object-fit:contain;touch-action:none}'+
+'#app.bb-portrait47 #dock,#app.bb-portrait47 #bb-sub,#app.bb-portrait47 #tray{min-width:0;max-width:100%;flex-shrink:0;overflow-x:auto;overscroll-behavior-x:contain}'+
+'#app.bb-portrait47 #dock{min-height:0!important;padding:3px 0!important}'+
+'#app.bb-portrait47 #dock:empty,#app.bb-portrait47 #bb-sub:empty,#app.bb-portrait47 #tray:empty{display:none!important}'+
+'#app.bb-portrait47.bb-premium-house .top{flex-wrap:wrap;justify-content:flex-start;height:auto!important;min-height:46px!important;flex:0 0 auto!important}'+
+'#app.bb-portrait47.bb-premium-house .top #dock{order:20;flex:1 0 100%!important;max-width:100%;max-height:none!important}'+
+'#app.bb-portrait47.bb-premium-house .top #bb-world30-quick{order:21;flex:1 0 100%!important;justify-content:center;min-width:0;overflow-x:auto}'+
+'#app.bb-portrait47.bb-premium-house .top #bb-world30-quick .bb-world30-control{min-width:54px;min-height:44px}'+
+'#app.bb-portrait47.bb-homehub47{gap:10px!important}'+
+'#app.bb-portrait47.bb-homehub47 #location{font-size:clamp(16px,4.6vw,24px)!important;font-weight:900!important}'+
+'#app.bb-portrait47.bb-homehub47 #tray{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;justify-items:stretch;gap:8px!important;overflow:visible!important;height:auto!important;max-height:none!important;min-height:0!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;scrollbar-width:none}'+
+'#app.bb-portrait47.bb-homehub47 #tray .bb47-room{width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;gap:4px!important;padding:5px 5px 7px!important;border-radius:14px!important;touch-action:manipulation!important;box-shadow:0 2px 5px #9b718119!important}'+
+'#app.bb-portrait47.bb-homehub47 #tray .bb47-room img{width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:1.55;display:block;border-radius:10px!important}'+
+'#app.bb-portrait47.bb-homehub47 #tray .bb47-room span{font-size:clamp(11px,3vw,15px)!important;line-height:1.15!important;min-height:14px}'+
+'#app.bb-portrait47.bb-homehub47 #tray .bb47-special img{aspect-ratio:1.55;object-fit:contain!important}'+
+'}'+
+'@media (orientation:portrait) and (min-width:650px){'+
+'#app.bb-portrait47{max-width:880px!important;margin:auto!important;padding-left:16px!important;padding-right:16px!important}'+
+'#app.bb-portrait47.bb-homehub47 #tray{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px!important}'+
+'#app.bb-portrait47 .top .topbtn{min-width:44px!important;width:44px!important;height:44px!important;flex-basis:44px!important}'+
+'}'+
+'@media (orientation:portrait) and (max-width:360px){#app.bb-portrait47 .top .topbtn{min-width:36px!important;width:36px!important;height:40px!important;flex-basis:36px!important}#app.bb-portrait47.bb-homehub47 #location{font-size:15px!important}}';
+document.head.append(style);
+const roomArt=k=>ASSET_MANIFEST['room6_'+k+'_thumb']?'room6_'+k+'_thumb':'room6_'+k;
+const rooms=Object.entries(roomDefs).map(([k,n])=>({id:k,name:n,art:roomArt(k),open:()=>openRoom(k)}));
+rooms.push({id:'suite',name:'Boba suite',art:ASSET_MANIFEST.room6_suite_thumb?'room6_suite_thumb':ASSET_MANIFEST.room6_suite?'room6_suite':'approved33_f_01_01',open:()=>B.premium25.openSuite(),special:true},
+{id:'dressing',name:'Dressing room',art:'approved33_f_03_02',open:()=>B.wardrobe28.open(),special:true});
+function buildDirectory(){
+ const cards=rooms.map(r=>{let b=tile(r.name,r.art,r.open);b.classList.add('bb47-room','bb-room-tile');if(r.special)b.classList.add('bb47-special');b.dataset.room47=r.id;return b});
+ $('overlay').querySelectorAll('.bb-suite-entry').forEach(el=>el.remove());
+ $('dock').replaceChildren();$('bb-sub')?.replaceChildren();tray.replaceChildren(...cards);
+ $('location').textContent='My Cosy Home';tray.setAttribute('aria-label','Choose a room');
+}
+let frame=0,last='';
+function fit(){
+ if(frame){cancelAnimationFrame(frame);frame=0}
+ const portrait=mq.matches,home=E.scene===map;
+ app.classList.toggle('bb-portrait47',portrait);app.classList.toggle('bb-homehub47',home);
+ if(!home&&tray.getAttribute('aria-label')==='Choose a room')tray.setAttribute('aria-label','Activity choices');
+ const ratio=E.W/E.H,signature=[portrait,E.scene?.id,ratio].join('|');
+ if(signature!==last){last=signature;stage.style.setProperty('--bb47-ratio',String(ratio));E.resize()}
+ return {portrait,home,ratio,stage:stage.getBoundingClientRect()}
+}
+function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;fit()})}
+const enter=map.enter.bind(map);map.enter=function(){enter();buildDirectory();fit()};
+const prev=E.go.bind(E);E.go=function(id){let v=prev(id);fit();if(mq.matches)E.resize();queue();return v};
+mq.addEventListener?.('change',queue);window.addEventListener('resize',queue);window.visualViewport?.addEventListener('resize',queue);
+B.portrait47={fit,rooms:rooms.map(r=>r.id),version:'Portrait 47'};
+if(E.scene===map)buildDirectory();fit();
+})();

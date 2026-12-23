@@ -106,6 +106,7 @@ jobs:
           assert 'B.magic44=' in patch, 'Supplied potion art missing'
           assert 'B.quality45=' in patch, 'Unified quality layer missing'
           assert 'B.core46=' in patch, 'Shared character rig missing'
+          assert 'B.portrait47=' in patch, 'Portrait layout missing'
           assert 'B.home41=' in patch and 'B.bottles41=' in patch and 'B.bakery41=' in patch, 'Quality fixes missing'
           patch = 'window.__bbBundledArt33='+json.dumps(art33,separators=(',',':'))+';window.__bbBundledArt34='+json.dumps({'version':34,'items':art34},separators=(',',':'))+';\n'+patch
           print('Bundled 424 approved furniture, animal and bakery sprites.')
@@ -156,7 +157,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 46')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 47')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -806,7 +807,31 @@ jobs:
               const portrait=innerHeight>innerWidth;
               if(portrait){
                 if(L.active())throw Error('Landscape style applied in portrait');
-                B.go('cafe');if(L.active())throw Error('Portrait layout changed');
+                const P=B.portrait47;if(!P)throw Error('Portrait layout missing');
+                const checkPortrait=(name)=>{
+                  P.fit();E.resize();
+                  let s=document.getElementById('stage').getBoundingClientRect(),c=E.canvas.getBoundingClientRect(),head=document.querySelector('.top'),r=head.getBoundingClientRect(),a=document.getElementById('app').getBoundingClientRect();
+                  if(!document.getElementById('app').classList.contains('bb-portrait47'))throw Error(name+' portrait mode inactive');
+                  if(Math.abs(c.width/c.height-E.W/E.H)>.035||Math.abs(E.offsetY)>5||Math.abs(E.offsetX)>5)throw Error(name+' wasted canvas space: '+c.width+'x'+c.height);
+                  if(s.width<a.width-42||s.right>innerWidth+2||document.documentElement.scrollWidth>innerWidth+2)throw Error(name+' viewport overflow');
+                  if(r.left<0||r.right>innerWidth+2)throw Error(name+' header overflow');
+                  for(let el of head.children){if(getComputedStyle(el).display==='none'||el.hidden||!el.getClientRects().length)continue;let b=el.getBoundingClientRect();if(b.right>r.right+2||b.left<r.left-2)throw Error(name+' clipped header control: '+el.id)}
+                  let p=E.coords({clientX:c.left+c.width/2,clientY:c.top+c.height/2});
+                  if(Math.abs(p.x-E.W/2)>3||Math.abs(p.y-E.H/2)>3)throw Error(name+' touch mapping incorrect');
+                  return Math.round(s.width)+'x'+Math.round(s.height)
+                };
+                await new Promise(r=>setTimeout(r,100));
+                B.go('housemap');let size47=checkPortrait('Home directory');
+                const grid47=document.getElementById('tray');
+                if(getComputedStyle(grid47).display!=='grid'||grid47.querySelectorAll('[data-room47]').length!==10)throw Error('Full room directory missing');
+                if(document.querySelector('#overlay .bb-suite-entry'))throw Error('Floating house buttons still present');
+                if(getComputedStyle(document.getElementById('boba-build-version')).display!=='none')throw Error('Build label crowds header');
+                for(let b of grid47.querySelectorAll('[data-room47]')){let p=b.getBoundingClientRect();if(p.width<70||p.height<50||p.right>innerWidth+1)throw Error('Room tile too small or clipped')}
+                grid47.querySelector('[data-room47="bedroom"]').click();if(E.scene!==B.house||B.house.room!=='bedroom')throw Error('Room card did not open room');
+                B.go('housemap');grid47.querySelector('[data-room47="dressing"]').click();if(E.scene.id!=='dressing')throw Error('Dressing room card did not open');
+                B.go('map');checkPortrait('World map');
+                B.go('cafe');checkPortrait('Café');if(L.active())throw Error('Landscape style applied to portrait café');
+                document.documentElement.dataset.layout39Sizes='Portrait home '+size47;
                 document.documentElement.dataset.layout39Test='passed';return
               }
               if(!L.active())throw Error('Tablet landscape mode did not initialise');
@@ -847,7 +872,7 @@ jobs:
           (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
 
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 46 - Original Lola identity, shared character motion and hand attachment')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 47 - Proper portrait layout and illustrated home directory')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -931,7 +956,7 @@ jobs:
           PY
           rm _site/_decor_test.html
           # Check layout at representative iPad landscape sizes, plus portrait regression.
-          for dimensions in 1024,768 1180,820 1366,1024 768,1024; do
+          for dimensions in 1024,768 1180,820 1366,1024 390,844 430,932 768,1024; do
             tag="$(echo "$dimensions" | tr ',' x)"
             timeout 90 "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size="$dimensions" --user-data-dir="/tmp/boba-layout-$tag" --virtual-time-budget=9000 --dump-dom http://localhost:8765/_landscape_test.html >"/tmp/boba-layout-$tag.html" 2>"/tmp/boba-layout-$tag.log"
             python3 - "$tag" <<'PY'
