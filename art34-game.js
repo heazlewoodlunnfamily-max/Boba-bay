@@ -704,3 +704,15 @@ const css=document.createElement('style');css.id='bb-touch49-style';css.textCont
 '@media(orientation:landscape){#app.bb-touch49 #bb-home41-actions{min-height:42px!important}#app.bb-touch49.bb-landscape39 #tray .tile img{height:43px!important;max-height:43px!important}#app.bb-touch49.bb-landscape39 #tray .tile>span:not(.big){min-height:22px;max-height:22px!important}}';
 document.head.append(css);if(E.scene===B.house)B.touch49.refresh();
 })();
+
+
+/* MAGIC 51 — large, legible artwork tiles at rest and independently pinchable inventory. */
+(function(){
+const css=document.createElement('style');css.id='bb-magic51-style';css.textContent=
+'#app.bb-potion-shop #tray{height:calc(var(--magic51-h,106px) + 8px)!important;min-height:calc(var(--magic51-h,106px) + 8px)!important;max-height:calc(var(--magic51-h,106px) + 8px)!important;flex:0 0 auto!important;padding:3px 5px!important;gap:7px!important;overflow-x:auto!important;overflow-y:hidden!important;align-items:center!important}'+
+'#app.bb-potion-shop #tray .tile{width:var(--magic51-w,114px)!important;min-width:var(--magic51-w,114px)!important;max-width:var(--magic51-w,114px)!important;height:var(--magic51-h,106px)!important;min-height:var(--magic51-h,106px)!important;max-height:var(--magic51-h,106px)!important;flex:0 0 auto!important;padding:3px 5px!important;gap:2px!important;touch-action:none!important}'+
+'#app.bb-potion-shop #tray .tile img{width:var(--magic51-img-w,102px)!important;height:var(--magic51-img-h,67px)!important;max-width:100%!important;max-height:var(--magic51-img-h,67px)!important;object-fit:contain!important;flex-shrink:0!important}'+
+'#app.bb-potion-shop #tray .tile>span:not(.big){font-size:var(--magic51-font,12px)!important;line-height:1.1!important;max-width:100%!important;max-height:none!important;min-height:0!important;white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important}'+
+'#app.bb-potion-shop #dock [aria-label="Reset potion shop zoom"]{min-width:max-content!important;flex-shrink:0!important}';
+document.head.append(css);
+})();

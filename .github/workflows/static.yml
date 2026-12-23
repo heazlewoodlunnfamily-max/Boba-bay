@@ -109,6 +109,7 @@ jobs:
           assert 'B.magic40=' in patch, 'Magic shop close-up missing'
           assert 'B.magic44=' in patch, 'Supplied potion art missing'
           assert 'B.magic50=' in patch, 'Named ingredient collections missing'
+          assert 'B.magic51=' in patch, 'Whole-shop zoom missing'
           assert 'B.quality45=' in patch, 'Unified quality layer missing'
           assert 'B.core46=' in patch, 'Shared character rig missing'
           assert 'B.portrait47=' in patch, 'Portrait layout missing'
@@ -164,7 +165,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 50')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 51')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -677,9 +678,9 @@ jobs:
               B.recovery31.openPotions();const M40=B.magic40,P40=B.potion28,F40=B.potion32;
               if(!M40)throw Error('Magic close-up module missing');
               P40.shop.orders=true;P40.shop.served=false;P40.empty();F40.selectShelf('Glitter');E.hits=[];B.cloud.draw(E.ctx);
-              E.down(ev2(811,805,520));E.down(ev2(812,905,520));E.move(ev2(812,1010,520));
-              if(M40.zoom<1.8||M40.focus!=='pot')throw Error('Potion pinch failed');
-              E.up(ev2(811,805,520));E.up(ev2(812,1010,520));E.hits=[];B.cloud.draw(E.ctx);
+              document.querySelector('#dock [data-magic40zoom]').click();
+              if(M40.zoom<1.8||M40.focus!=='pot')throw Error('Potion workbench close-up failed');
+              E.hits=[];B.cloud.draw(E.ctx);
               if(!E.hits.some(h=>h.id==='magic40-close')||!E.hits.some(h=>h.id==='p28-pot'))throw Error('Zoomed pot not interactive');
               const jar40=E.hits.find(h=>h.id==='p28-jar-gold_glitter'),drop40={x:934,y:500};
               if(!jar40)throw Error('Glitter disappeared on close-up');
@@ -787,6 +788,36 @@ jobs:
               B.go('map');B.recovery31.openPotions();
               if(!B.magic.lab.collection.some(q=>q.ingredients.includes('essence50_heartwish')&&q.ingredients.includes('art44_love_crystals')))throw Error('Named ingredients did not persist');
               document.documentElement.dataset.magic50Test='passed';
+
+              // Magic 51: zoom the left shelf, center work area, right recipe and customer,
+              // then verify that real canvas coordinates still reach the original objects.
+              const Z51=B.magic51;if(!Z51)throw Error('Whole-shop camera missing');
+              MP44.empty();F44.selectShelf('All');B.magic40.setZoom(1);Z51.reset();E.hits=[];B.cloud.draw(E.ctx);
+              const j51=E.hits.find(q=>q.id==='p28-jar-essence50_heartwish');
+              if(!j51||j51.w<190||j51.h<210)throw Error('Ingredient bottles are still tiny');
+              for(const [cx,cy] of [[370,410],[860,520],[1430,275],[1460,620]]){
+                Z51.resetRoom();E.hits=[];B.cloud.draw(E.ctx);const count=B.magic.lab.mix.length;
+                E.down(ev2(851,cx-45,cy));E.down(ev2(852,cx+45,cy));E.move(ev2(852,cx+145,cy));
+                if(Z51.zoom<1.9||!Z51.pinching)throw Error('Pinch did not work in shop region '+cx+','+cy);
+                E.up(ev2(852,cx+145,cy));E.up(ev2(851,cx-45,cy));
+                if(Z51.pinching||B.magic.lab.mix.length!==count)throw Error('Pinch accidentally used an ingredient');
+                const w51=Z51.toWorld({x:cx+20,y:cy}),v51=Z51.toScreen(w51),actual=E.coords(ev2(859,v51.x,v51.y));
+                if(Math.abs(actual.x-w51.x)>1||Math.abs(actual.y-w51.y)>1)throw Error('Zoomed coordinate drift')
+              }
+              Z51.resetRoom();Z51.setRoom(2,{x:370,y:410});E.hits=[];B.cloud.draw(E.ctx);
+              const hit51=E.hits.find(q=>q.id==='p28-jar-essence50_heartwish'),tap51=Z51.toScreen({x:hit51.x+hit51.w/2,y:hit51.y+hit51.h/2});
+              E.down(ev2(860,tap51.x,tap51.y));E.up(ev2(860,tap51.x,tap51.y));
+              if(!B.magic.lab.mix.includes('essence50_heartwish'))throw Error('Could not tap enlarged ingredient');
+              Z51.resetRoom();const tray51=document.getElementById('tray'),tile51=tray51.querySelector('[data-magic50-item]'),r51=tile51.getBoundingClientRect(),size51=r51.width;
+              function te51(type,id,x,y){tile51.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',button:0,bubbles:true,cancelable:true,clientX:x,clientY:y}))}
+              const oldMix51=B.magic.lab.mix.length;
+              te51('pointerdown',871,r51.left+20,r51.top+35);te51('pointerdown',872,r51.left+65,r51.top+35);te51('pointermove',872,r51.left+125,r51.top+35);
+              if(Z51.trayZoom<1.7||tile51.getBoundingClientRect().width<size51*1.5)throw Error('Ingredient inventory did not enlarge');
+              te51('pointerup',872,r51.left+125,r51.top+35);te51('pointerup',871,r51.left+20,r51.top+35);
+              if(B.magic.lab.mix.length!==oldMix51)throw Error('Inventory pinch poured an ingredient');
+              document.querySelector('#dock [aria-label="Reset potion shop zoom"]').click();
+              if(Z51.zoom!==1||Z51.trayZoom!==1||B.magic40.zoom!==1)throw Error('Full view did not restore shop');
+              document.documentElement.dataset.magic51Test='passed';
 
               const Q45=B.quality45;if(!Q45||!document.getElementById('bb-quality45-theme'))throw Error('Unified interface missing');
               await E.preload(['magic43_bottle_02','p32_shape_heart']);
@@ -962,7 +993,7 @@ jobs:
           (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
 
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 50 - Thirty illustrated ingredients and twenty transparent magical add-ins')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 51 - Whole potion shop pinch, pan and larger illustrated ingredients')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -1022,6 +1053,7 @@ jobs:
           assert 'data-spa43-test="passed"' in s, 'Illustrated pet spa checks did not complete'
           assert 'data-magic44-test="passed"' in s, 'Supplied potion artwork checks did not complete'
           assert 'data-magic50-test="passed"' in s, 'Named ingredients and transparent add-ins checks did not complete'
+          assert 'data-magic51-test="passed"' in s, 'Whole-shop zoom and ingredient tray checks did not complete'
           assert 'data-quality45-test="passed"' in s, 'Unified UI and direct-play checks did not complete'
           assert 'data-core46-test="passed"' in s, 'Character pose and object attachment checks did not complete'
           assert 'data-home48-test="passed"' in s, 'Interactive furniture checks did not complete'

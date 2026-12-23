@@ -1817,17 +1817,18 @@ const inPot=p=>zoomed40()&&focus40==='pot'?p.x>625&&p.x<1250&&p.y>270&&p.y<820:p
 const inBottle40=p=>zoomed40()&&focus40==='bottle'?p.x>625&&p.x<1250&&p.y>230&&p.y<820:p.x>1000&&p.x<1280&&p.y>380&&p.y<780;
 const css=document.createElement('style');css.textContent='#app.bb-potion-shop #dock .pill{border-radius:23px;border:1px solid #d8b5dc;background:#fff8f0;color:#825a79}#app.bb-potion-shop #dock .pill[aria-pressed=true]{background:#e7c7eb!important}#app.bb-potion-shop #tray .tile{min-width:94px;height:86px;background:linear-gradient(#fffaf4,#f3e3f2);border:1px solid #e1bcde;border-radius:19px}#app.bb-potion-shop #tray .tile img{width:77px;height:60px}#app.bb-potion-shop #tray .tile span{font-size:11px;max-height:24px;white-space:normal}.p28-ghost{position:fixed;pointer-events:none;z-index:19000;transform:translate(-50%,-60%);width:90px;height:105px;object-fit:contain;filter:drop-shadow(0 5px 5px #78536a55)}';document.head.append(css);
 function itemTile(n,k,fn,drop){
- let b=tile(n,k,fn);if(!drop)return b;let start=null,ghost=null,skip=false;b.style.touchAction='none';
+ let b=tile(n,k,fn);let start=null,ghost=null,skip=false;b.style.touchAction='none';
  const clear=()=>{start=null;ghost?.remove();ghost=null};
- b.addEventListener('pointerdown',e=>{if(e.button!==0)return;start={id:e.pointerId,x:e.clientX,y:e.clientY,scroll:$('tray').scrollLeft,mode:''};skip=false;try{b.setPointerCapture(e.pointerId)}catch{}});
- b.addEventListener('pointermove',e=>{if(!start||start.id!==e.pointerId)return;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(!start.mode&&Math.hypot(dx,dy)>10){start.mode=Math.abs(dx)>Math.abs(dy)*1.7&&Math.abs(dy)<27?'scroll':'drag';skip=true;if(start.mode==='drag'){ghost=document.createElement('img');ghost.className='p28-ghost';ghost.src=BAY_EMBED[k];document.body.append(ghost)}}if(start.mode==='scroll')$('tray').scrollLeft=start.scroll-dx;else if(ghost){e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}});
- b.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId)return;let drag=start.mode==='drag',p=E.coords(e),r=canvas.getBoundingClientRect();clear();if(drag&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){drop(p);e.preventDefault()}});
+ b._magic51Cancel=()=>{skip=true;clear()};
+ b.addEventListener('pointerdown',e=>{if(e.button!==0||B.magic51?.trayOwns(e.pointerId))return;start={id:e.pointerId,x:e.clientX,y:e.clientY,scroll:$('tray').scrollLeft,mode:''};skip=false;try{b.setPointerCapture(e.pointerId)}catch{}});
+ b.addEventListener('pointermove',e=>{if(!start||start.id!==e.pointerId)return;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(!start.mode&&Math.hypot(dx,dy)>10){start.mode=!drop||Math.abs(dx)>Math.abs(dy)*1.7&&Math.abs(dy)<27?'scroll':'drag';skip=true;if(start.mode==='drag'){ghost=document.createElement('img');ghost.className='p28-ghost';ghost.src=BAY_EMBED[k];document.body.append(ghost)}}if(start.mode==='scroll')$('tray').scrollLeft=start.scroll-dx;else if(ghost){e.preventDefault();ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px'}});
+ b.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId)return;let drag=start.mode==='drag',p=E.coords(e),r=canvas.getBoundingClientRect();clear();if(drag&&drop&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){drop(p);e.preventDefault()}});
  b.addEventListener('pointercancel',clear);b.addEventListener('lostpointercapture',clear);b.addEventListener('click',e=>{if(skip){skip=false;e.preventDefault();e.stopImmediatePropagation()}},true);return b
 }
 S.refresh=function(){
  if(this.mode!=='Potions'){$('app').classList.remove('bb-potion-shop');return prior.refresh()}
  $('app').classList.add('bb-potion-shop');let a=(n,i,f,on=false)=>button(n,f,{icon:i,active:on});
- let d=[a('Cloud Cove','☁',()=>this.switch('Islands')),a('Orders','♡',toggle,shop.orders)];
+ let d=[a('Cloud Cove','☁',()=>this.switch('Islands')),button('Full view',()=>{B.magic51?.reset();setZoom40(1);this.refresh()},{icon:'⊖',aria:'Reset potion shop zoom'}),a('Orders','♡',toggle,shop.orders)];
  if(shop.orders)d.push(a(shop.served?'Next friend':'Give potion','♡',shop.served?next:()=>give()));
  let z=a(zoomed40()?'Back to shop':'Close-up','⊕',()=>{setZoom40(zoomed40()?1:1.9,shop.tab==='Finish'||shop.tab==='Bottles'?'bottle':'pot');S.refresh()},zoomed40());z.dataset.magic40zoom='1';d.push(z);
  d.push(...['Ingredients','Magic add-ons','Glitter','Charms','Bottle designs','Recipes','Finish','Bottles'].map((k,i)=>a(k,['✿','✦','✧','♡','♧','▤','♡','▣'][i],()=>{shop.tab=k;if(['Ingredients','Magic add-ons','Glitter','Charms'].includes(k)){shelf=k==='Ingredients'?'All':k;shop.page=0;if(zoomed40())focus40='pot'}if(k==='Finish')openFinish(!L.mix.length?L.selected:-1);else if(k==='Bottle designs')openDesign44(L.mix.length?-1:editIndex);else this.refresh()},shop.tab===k)),a('Stir','↻',stir),a('Bottle it','♧',bottle),a('Undo','↶',()=>M.undo()),a('New mix','＋',empty));
@@ -1863,16 +1864,28 @@ function orderCard(c){let r=shop.orders?order():recipe(L.recipe),g=visitor();
  else{E.hit('p28-order',1160,192,470,154,()=>select(r.id));r.need.forEach((k,i)=>{let step=315/r.need.length,x=1294+i*step;E.hit('magic50-recipe-'+k,x,263,step-5,84,()=>{if(!L.mix.includes(k))add(k,{x:x+step/2,y:299})})})}
 }
 function jars(c){
- rounded(c,180,169,425,650,30,grad(c,180,169,425,650,['#fae6d9','#e5c4d7','#c79fc1']),'#b58aa9',5);
- rounded(c,197,190,391,611,22,'#d9b8d3','#bd93b4',3);txt(c,shelf==='All'?'Potion ingredients':shelf==='Magic add-ons'?'Magical add-ins':shelf,392,210,25,'#815877');
- let list=shelfItems(),pages=Math.max(1,Math.ceil(list.length/9));shop.page=clamp(shop.page,0,pages-1);let shown=list.slice(shop.page*9,shop.page*9+9);
- for(let row=0;row<3;row++){let y=245+row*169;rounded(c,205,y+128,375,14,6,'#edd3b7','#b8959c',2);rounded(c,205,y+145,375,6,3,'#ba94ac',null)}
- shown.forEach((i,j)=>{let x=212+j%3*124,y=239+Math.floor(j/3)*169;E.contain(i.key,x+9,y,105,112);let words=i.name.split(' '),lines=[''];for(let word of words){let n=lines.length-1;if((lines[n]+' '+word).trim().length>16&&lines[n])lines.push(word);else lines[n]=(lines[n]+' '+word).trim()}let shown=lines.length>2?[lines[0],lines.slice(1).join(' ')]:lines;shown.forEach((line,k)=>txt(c,line,x+62,y+118+k*13,Math.min(15,115/Math.max(5,line.length*.55)),'#795370'));
-  let use=()=>add(i.id,{x:x+60,y:y+65});
-  E.hit('p28-jar-'+i.id,x,y,121,142,use,{start:p=>{shop.drag={key:i.key,id:i.id,p,kind:'ingredient'}},move:(p,a)=>{if(a.moved)shop.drag={key:i.key,id:i.id,p,kind:'ingredient'}},end:(p,a)=>{shop.drag=null;if(a.moved&&inPot(p))add(i.id,p)},cancel:()=>{shop.drag=null}})
+ // Four large illustrated ingredients rather than nine tiny ones.
+ rounded(c,142,169,463,650,30,grad(c,142,169,463,650,['#fae6d9','#e5c4d7','#c79fc1']),'#b58aa9',5);
+ rounded(c,158,190,430,611,22,'#d9b8d3','#bd93b4',3);
+ txt(c,shelf==='All'?'Potion ingredients':shelf==='Magic add-ons'?'Magical add-ins':shelf,373,213,26,'#815877');
+ let list=shelfItems(),per=4,pages=Math.max(1,Math.ceil(list.length/per));
+ shop.page=clamp(shop.page,0,pages-1);let shown=list.slice(shop.page*per,shop.page*per+per);
+ for(let row=0;row<2;row++){let y=245+row*246;rounded(c,169,y+221,409,14,6,'#edd3b7','#b8959c',2);rounded(c,169,y+237,409,6,3,'#ba94ac',null)}
+ shown.forEach((i,j)=>{
+  let x=168+j%2*207,y=238+Math.floor(j/2)*246;
+  E.contain(i.key,x+13,y+5,181,174);
+  let words=i.name.split(' '),lines=[''];
+  for(let word of words){let n=lines.length-1;if((lines[n]+' '+word).trim().length>18&&lines[n])lines.push(word);else lines[n]=(lines[n]+' '+word).trim()}
+  let shown=lines.length>2?[lines[0],lines.slice(1).join(' ')]:lines;
+  shown.forEach((line,k)=>txt(c,line,x+103,y+193+k*21,Math.min(19,185/Math.max(5,line.length*.55)),'#795370'));
+  let use=()=>add(i.id,{x:x+103,y:y+92});
+  E.hit('p28-jar-'+i.id,x,y,204,225,use,{start:p=>{shop.drag={key:i.key,id:i.id,p,kind:'ingredient'}},move:(p,a)=>{if(a.moved)shop.drag={key:i.key,id:i.id,p,kind:'ingredient'}},end:(p,a)=>{shop.drag=null;if(a.moved&&inPot(p))add(i.id,p)},cancel:()=>{shop.drag=null}})
  });
- rounded(c,210,764,160,36,15,'#fff4ec','#cda8c9',2);txt(c,'‹',290,781,28);E.hit('p28-prev',210,764,160,36,()=>{shop.page=(shop.page+pages-1)%pages});
- rounded(c,415,764,160,36,15,'#fff4ec','#cda8c9',2);txt(c,'›',495,781,28);E.hit('p28-more',415,764,160,36,()=>{shop.page=(shop.page+1)%pages})
+ rounded(c,175,758,100,40,17,'#fff4ec','#cda8c9',2);txt(c,'‹',225,778,30);
+ E.hit('p28-prev',167,751,116,53,()=>{shop.page=(shop.page+pages-1)%pages});
+ txt(c,(shop.page+1)+' / '+pages,373,778,20,'#795370');
+ rounded(c,471,758,100,40,17,'#fff4ec','#cda8c9',2);txt(c,'›',521,778,30);
+ E.hit('p28-more',463,751,116,53,()=>{shop.page=(shop.page+1)%pages})
 }
 function counter(c){
  oval(c,930,817,338,46,'#78516b29');
@@ -1910,6 +1923,7 @@ function finishingBench(c){
 function sparks(c,fx){if(!fx)return;let t=(E.time-fx.at)/1900;if(t<0||t>1)return;c.save();c.globalAlpha=E.quiet?.55:Math.sin(Math.PI*t);for(let i=0;i<13;i++){let a=i*2.399,r=35+t*(60+i%3*20);sparkle(c,fx.x+Math.cos(a)*r,fx.y+Math.sin(a)*r-60*t,7+i%3*3,i%2?'#fff2ba':fx.color||'#efd3fa')}c.restore()}
 
 function setZoom40(z,which=focus40){
+ if(Number(z)>1.12&&zoom40<=1.12)B.magic51?.resetRoom();
  zoom40=clamp(Number(z)||1,1,3);focus40=which==='bottle'?'bottle':'pot';
  let b=$('dock').querySelector('[data-magic40zoom]');if(b){let n=zoomed40()?'Back to shop':'Close-up';b.textContent=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',String(zoomed40()))}
  return zoom40
@@ -3154,36 +3168,107 @@ fit();
 })();
 
 
-/* MAGIC 40 touch routing — independent two-finger workspace zoom inside Cloud Cove. */
+/* MAGIC 51 — a real shop-wide camera. Two fingers zoom and pan any part of the
+   scene, with inverse hit mapping so all existing drag, stir and serving actions
+   continue to work. The dedicated workbench remains an optional close-up. */
 (function(){
 'use strict';
-const B=window.BobaBay,Z=B.magic40,cv=$('world');
+const B=window.BobaBay,cv=$('world'),tray=$('tray'),app=$('app');
 const active=()=>E.scene===cloud&&cloud.mode==='Potions';
-const fingers=new Map(),owned=new Set();let pinch=null;
-const previous={down:E.down.bind(E),move:E.move.bind(E),up:E.up.bind(E),cancel:E.cancel.bind(E)};
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function capture(id){try{cv.setPointerCapture(id)}catch{}}
-function release(id){try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id)}catch{}}
+const camera={z:1,x:0,y:0};let trayZoom=1;
+const fingers=new Map(),owned=new Set(),trayFingers=new Map(),trayOwned=new Set();let pinch=null,pan=null,trPinch=null,trSuppress=0;
+const prev={coords:E.coords.bind(E),down:E.down.bind(E),move:E.move.bind(E),up:E.up.bind(E),cancel:E.cancel.bind(E),draw:cloud.draw.bind(cloud),exit:cloud.exit.bind(cloud),switch:cloud.switch.bind(cloud)};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+function capture(el,id){try{el.setPointerCapture(id)}catch{}}
+function release(el,id){try{if(el.hasPointerCapture(id))el.releasePointerCapture(id)}catch{}}
+function toWorld(p){return{x:(p.x-camera.x)/camera.z,y:(p.y-camera.y)/camera.z}}
+function toScreen(p){return{x:p.x*camera.z+camera.x,y:p.y*camera.z+camera.y}}
+function setRoom(z,anchor={x:E.W/2,y:E.H/2},world=toWorld(anchor)){
+ camera.z=clamp(Number(z)||1,1,3.5);
+ camera.x=clamp(anchor.x-world.x*camera.z,E.W*(1-camera.z),0);
+ camera.y=clamp(anchor.y-world.y*camera.z,E.H*(1-camera.z),0);
+ return camera.z
+}
+function resetRoom(){camera.z=1;camera.x=camera.y=0;return 1}
+function applyTraySize(){
+ const baseH=106,limit=matchMedia('(orientation:landscape)').matches?Math.max(106,Math.floor(innerHeight*.29)):260;
+ const h=Math.round(Math.min(limit,baseH*trayZoom)),width=Math.round(114*trayZoom);
+ app.style.setProperty('--magic51-h',h+'px');app.style.setProperty('--magic51-w',width+'px');app.style.setProperty('--magic51-img-h',Math.max(62,h-39)+'px');app.style.setProperty('--magic51-img-w',Math.max(90,width-12)+'px');app.style.setProperty('--magic51-font',Math.round(12+Math.min(7,(trayZoom-1)*5))+'px');
+}
+function setTray(z,anchor=null){
+ const rect=tray.getBoundingClientRect(),p=anchor==null?rect.width/2:anchor-rect.left;
+ const old=Math.max(1,tray.scrollWidth),u=(tray.scrollLeft+p)/old;
+ trayZoom=clamp(Number(z)||1,1,2.4);applyTraySize();
+ tray.scrollLeft=Math.max(0,u*tray.scrollWidth-p);return trayZoom
+}
+function reset(){resetRoom();setTray(1);return 1}
+E.coords=function(e){let p=prev.coords(e);return active()?toWorld(p):p};
+cloud.draw=function(c){
+ if(!active()||camera.z===1)return prev.draw(c);
+ c.save();c.beginPath();c.rect(0,0,E.W,E.H);c.clip();c.translate(camera.x,camera.y);c.scale(camera.z,camera.z);
+ try{return prev.draw(c)}finally{c.restore()}
+};
+function clearRoom(){fingers.clear();owned.clear();pinch=null;pan=null}
+cloud.exit=function(){clearRoom();reset();return prev.exit()};
+cloud.switch=function(k){if(k!=='Potions'){clearRoom();reset()}return prev.switch(k)};
 E.down=function(e){
- if(!active()||e.pointerType==='mouse')return previous.down(e);
- owned.delete(e.pointerId);let p=this.coords(e);fingers.set(e.pointerId,p);
- if(pinch){owned.add(e.pointerId);capture(e.pointerId);e.preventDefault();return}
+ if(!active()||e.pointerType==='mouse')return prev.down(e);
+ owned.delete(e.pointerId);let p=prev.coords(e);fingers.set(e.pointerId,p);
+ if(pinch){owned.add(e.pointerId);capture(cv,e.pointerId);e.preventDefault();return}
  if(fingers.size===2){
-  let [a,b]=[...fingers.values()],mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-  if(mid.x>600&&mid.x<1260&&mid.y>145&&mid.y<840){
-   previous.cancel();const ids=[...fingers.keys()];pinch={ids,d:Math.max(18,distance(a,b)),z:Z.zoom,focus:Z.zoom>1.12?Z.focus:mid.x>=1090?'bottle':'pot'};
-   for(let id of ids){owned.add(id);capture(id)}e.preventDefault();return
-  }
+  const entries=[...fingers],a=entries[0][1],b=entries[1][1],center=mid(a,b),world=toWorld(center);
+  prev.cancel();pan=null;pinch={ids:entries.map(v=>v[0]),d:Math.max(12,dist(a,b)),z:camera.z,world};
+  for(let id of fingers.keys()){owned.add(id);capture(cv,id)}e.preventDefault();return
  }
- return previous.down(e)
+ // A finger on empty background pans an enlarged shop; an ingredient or control
+ // is still handled by the normal direct-touch engine.
+ if(camera.z>1.01&&!E.pick(toWorld(p))){pan={id:e.pointerId,screen:p,x:camera.x,y:camera.y};owned.add(e.pointerId);capture(cv,e.pointerId);e.preventDefault();return}
+ return prev.down(e)
 };
 E.move=function(e){
- if(active()&&fingers.has(e.pointerId)){fingers.set(e.pointerId,this.coords(e));if(pinch){let [a,b]=pinch.ids.map(id=>fingers.get(id));if(a&&b)Z.setZoom(pinch.z*distance(a,b)/pinch.d,pinch.focus);e.preventDefault();return}}
- if(owned.has(e.pointerId)){e.preventDefault();return}return previous.move(e)
+ if(active()&&fingers.has(e.pointerId)){
+  const p=prev.coords(e);fingers.set(e.pointerId,p);
+  if(pinch){let [a,b]=pinch.ids.map(id=>fingers.get(id));if(a&&b)setRoom(pinch.z*dist(a,b)/pinch.d,mid(a,b),pinch.world);e.preventDefault();return}
+  if(pan?.id===e.pointerId){camera.x=clamp(pan.x+p.x-pan.screen.x,E.W*(1-camera.z),0);camera.y=clamp(pan.y+p.y-pan.screen.y,E.H*(1-camera.z),0);e.preventDefault();return}
+ }
+ if(owned.has(e.pointerId)){e.preventDefault();return}return prev.move(e)
 };
-E.up=function(e){fingers.delete(e.pointerId);if(owned.has(e.pointerId)){pinch=null;e.preventDefault();release(e.pointerId);return}return previous.up(e)};
-E.cancel=function(){fingers.clear();pinch=null;owned.clear();return previous.cancel()};
-cv.addEventListener('lostpointercapture',e=>{if(owned.delete(e.pointerId)){e.stopImmediatePropagation();fingers.delete(e.pointerId);pinch=null}},true);
+E.up=function(e){
+ fingers.delete(e.pointerId);
+ if(owned.has(e.pointerId)){pinch=null;if(pan?.id===e.pointerId)pan=null;e.preventDefault();release(cv,e.pointerId);return}
+ return prev.up(e)
+};
+E.cancel=function(){clearRoom();return prev.cancel()};
+cv.addEventListener('lostpointercapture',e=>{if(owned.delete(e.pointerId)){e.stopImmediatePropagation();fingers.delete(e.pointerId);pinch=null;if(pan?.id===e.pointerId)pan=null}},true);
+// The separate inventory is a real scrollable list: pinch changes tile size,
+// preserving the position under the fingers and cancelling any pending item drag.
+tray.addEventListener('pointerdown',e=>{
+ if(!active()||e.pointerType==='mouse')return;
+ trayOwned.delete(e.pointerId);trayFingers.set(e.pointerId,{x:e.clientX,y:e.clientY,tile:e.target.closest?.('button')});
+ if(trPinch){trayOwned.add(e.pointerId);capture(tray,e.pointerId);e.preventDefault();e.stopImmediatePropagation();return}
+ if(trayFingers.size===2){
+  let entries=[...trayFingers],a=entries[0][1],b=entries[1][1];
+  trPinch={ids:entries.map(v=>v[0]),d:Math.max(12,dist(a,b)),z:trayZoom};
+  for(let [id,v] of entries){v.tile?._magic51Cancel?.();trayOwned.add(id);capture(tray,id)}
+  trSuppress=performance.now()+300;e.preventDefault();e.stopImmediatePropagation()
+ }
+},true);
+tray.addEventListener('pointermove',e=>{
+ if(!active()||!trayFingers.has(e.pointerId))return;
+ let old=trayFingers.get(e.pointerId);trayFingers.set(e.pointerId,{...old,x:e.clientX,y:e.clientY});
+ if(trPinch){let [a,b]=trPinch.ids.map(id=>trayFingers.get(id));if(a&&b)setTray(trPinch.z*dist(a,b)/trPinch.d,(a.x+b.x)/2)}
+ if(trayOwned.has(e.pointerId)){trSuppress=performance.now()+300;e.preventDefault();e.stopImmediatePropagation()}
+},true);
+function endTray(e){
+ trayFingers.delete(e.pointerId);
+ if(trayOwned.delete(e.pointerId)){trPinch=null;trSuppress=performance.now()+300;e.preventDefault();e.stopImmediatePropagation();release(tray,e.pointerId)}
+}
+tray.addEventListener('pointerup',endTray,true);tray.addEventListener('pointercancel',endTray,true);
+tray.addEventListener('lostpointercapture',e=>{if(e.target===tray){trayFingers.delete(e.pointerId);trayOwned.delete(e.pointerId);if(!trayFingers.size)trPinch=null}},true);
+tray.addEventListener('click',e=>{if(active()&&performance.now()<trSuppress&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}},true);
+window.addEventListener('resize',applyTraySize);
+B.magic51={get zoom(){return camera.z},get trayZoom(){return trayZoom},get pinching(){return !!pinch},get camera(){return{...camera}},setRoom,setTray,reset,resetRoom,toWorld,toScreen,trayOwns:id=>trayOwned.has(id),version:'Magic 51'};
+applyTraySize();
 })();
 
 
