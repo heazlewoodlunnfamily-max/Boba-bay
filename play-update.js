@@ -1573,8 +1573,18 @@ function cotBack(c,x,y,col){shadow(c,x,y+32,150,30);c.save();c.translate(x,y);
 }
 function cotFront(c,x,y,col,cover){c.save();c.translate(x,y);if(cover)quilt(c,-116,-95,232,59,col,22);shape(c,'M-143 -61 Q-70 -23 0 -30 Q75 -25 143 -61 L135 -18 Q126 10 101 12 H-101 Q-130 10 -135 -18Z',grad(c,0,-63,0,75,['#fce6ce','#e8ba97','#c49174']),'#b68a73',3.5);shape(c,'M-139 -64 Q0 -10 139 -64 L137 -49 Q0 1 -137 -49Z','#fff0dc','#ceaa8d',2.3);for(let j=0;j<9;j++){let xx=-110+j*27.5;stroke(c,xx,-36-Math.abs(xx)*.13,xx,-6,'#c29176',3.2);stroke(c,xx+3,-34-Math.abs(xx)*.13,xx+3,-8,'#fff2dc',2)}oval(c,0,-12,10,7,'#f5d8aa','#bf9476',2);c.restore()}
 function mobile(c,x,y,i,t){stroke(c,x,y-120,x,y-36,'#b896b5',3);oval(c,x,y-36,64,12,null,'#d8b49d',6);for(let j=0;j<4;j++){let dx=E.quiet?0:Math.sin(t*.0015+j+i)*10,xx=x-48+j*32+dx,yy=y+17+j%2*18;stroke(c,x-48+j*32,y-35,xx,yy-10,'#c8a8ce',2);if(j===2)oval(c,xx,yy,13,15,'#f7d8ae','#d9b188',2);else sparkle(c,xx,yy,14,['#f5c1d5','#e4c6f7','#ffebc4','#b9e2ce'][j])}}
-function bottle(c,x,y,h,a=0,remaining=1){c.save();c.translate(x,y);c.rotate(a);let sc=h/158;c.scale(sc,sc);c.translate(-50,-79);rounded(c,20,50,60,103,19,'#fff9f0bb','#b79ba8',3);c.save();c.beginPath();c.roundRect(23,53,54,97,16);c.clip();let lev=91*clamp(remaining,0,1);c.fillStyle=grad(c,20,55,60,90,['#fffdf1','#e9d1b6']);c.fillRect(22,147-lev,56,lev);c.restore();shape(c,'M35 33V22Q42 17 42 8Q50-2 58 8Q58 17 65 22V33Z','#e8bb93','#b18b79',3);rounded(c,16,32,68,20,8,'#e5c7ed','#b08ac1',3);stroke(c,30,64,30,135,'#fffdf5',5);for(let j=0;j<3;j++)stroke(c,62,69+j*15,71,69+j*15,'#bf9fb4',2);c.restore()}
-function restBaby(c,b,x,y,h,flip=false){let key=b.sleep?'pet_capy_baby_rest':'capy_baby';if(!E.ready(key))key='classic_capy';E.sprite(key,x,y,h,{flip});}
+function bottle(c,x,y,h,a=0,remaining=1){c.save();c.translate(x,y);c.rotate(a);let sc=h/158;c.scale(sc,sc);c.translate(-50,-79);rounded(c,20,50,60,103,19,'#fff9f0bb','#b79ba8',3);c.save();c.beginPath();c.roundRect(23,53,54,97,16);c.clip();let lev=91*clamp(remaining,0,1);c.fillStyle=grad(c,20,55,60,90,['#fffdf1','#e9d1b6']);if(Math.abs(a)>1.6){c.fillRect(22,53,56,lev)}else c.fillRect(22,147-lev,56,lev);c.restore();shape(c,'M35 33V22Q42 17 42 8Q50-2 58 8Q58 17 65 22V33Z','#e8bb93','#b18b79',3);rounded(c,16,32,68,20,8,'#e5c7ed','#b08ac1',3);stroke(c,30,64,30,135,'#fffdf5',5);for(let j=0;j<3;j++)stroke(c,62,69+j*15,71,69+j*15,'#bf9fb4',2);c.restore()}
+/* NURSERY 38 — anchor the bottle teat to the baby's mouth, with the milk end raised. */
+function restBaby(c,b,x,y,h,flip=false,keyOverride=null){let key=keyOverride|| (b.sleep?'pet_capy_baby_rest':'capy_baby');if(!E.ready(key))key='classic_capy';return E.sprite(key,x,y,h,{flip});}
+const feedSprite='pet34_3_04_05';
+function feedingBottlePose(bounds,height=108,flip=false){
+ const angle=flip?2.03:-2.03,tipDistance=height*76/158;
+ const mouth={x:bounds.x+bounds.w*(flip?.115:.885),y:bounds.y+bounds.h*.355};
+ const dx=Math.sin(angle)*tipDistance,dy=-Math.cos(angle)*tipDistance;
+ return {x:mouth.x-dx,y:mouth.y-dy,angle,height,mouth,tip:{x:mouth.x,y:mouth.y}};
+}
+N.feedingBottlePose=feedingBottlePose;
+
 const oldEnter=N.enter.bind(N),oldExit=N.exit.bind(N);
 function remember(){saveData.nursery27={babies:N.babies.map(b=>({sleep:!!b.sleep,blanket:b.blanket,place:b.place,slot:b.slot,matX:b.matX,matY:b.matY,covered:!!b.covered})),selected:N.selected,held:N.held,lola:{x:N.lola.x,y:N.lola.y,seated:N.lola.seated}};save()}
 function armPoint(){let l=N.lola,h=l.seated?405:445;return{x:l.x+5,y:l.y-h*(l.seated?.28:.30)}}
@@ -1615,14 +1625,14 @@ N.draw=function(c){room(c);let time=E.time;
  shadow(c,l.x,l.y+4,92,20);drawRig(E,'ruby',l.x+rock,l.y,h,look,{pose:l.seated?'nursery_seated':held?'nursery_hold':'idle',expression:'happy'});
  E.hit('nursery27-lola',l.x-135,l.y-h,270,h,()=>{if(this.held<0)this.pickup();else this.care('cuddle')},{start:p=>{this.drag={kind:'lola',p,dx:l.x-p.x,dy:l.y-p.y}},move:(p,v)=>{if(!v.moved||!this.drag)return;l.x=clamp(p.x+this.drag.dx,190,1510);l.y=clamp(p.y+this.drag.dy,780,920);l.seated=false},end:(p,v)=>{this.drag=null;if(v.moved){if(Math.hypot(p.x-chair.x,p.y-chair.y+130)<160)this.moveLola(chair.x,chair.y,true);remember()}},cancel:()=>{this.drag=null;remember()}});
  if(held&&!(this.drag?.kind==='baby'&&this.drag.i===this.held&&E.pointer?.moved)){
-  let x=a.x+rock,y=a.y+22;held.x=x;held.y=y;let color=linen[held.blanket];oval(c,x,y-7,92,39,color[0],color[2],2.5);restBaby(c,held,x,y-2,138);if(held.covered)quilt(c,x-72,y-55,115,50,color,16);
+  let x=a.x+rock,y=a.y+22;held.x=x;held.y=y;let color=linen[held.blanket];oval(c,x,y-7,92,39,color[0],color[2],2.5);let babyBounds=restBaby(c,held,x,y-2,138,false,this.feedAt!==null&&E.ready(feedSprite)?feedSprite:null);if(held.covered)quilt(c,x-72,y-55,115,50,color,16);
   // Forearms are rendered over the baby, making the hold a visible embrace.
   let skin=RIG_SKINS.ruby[0],sleeve=(RIG_COLORS[look.color]||RIG_COLORS[0])[1];c.save();c.lineCap='round';stroke(c,x-77,y-28,x-44,y-5,'#765166',23);stroke(c,x+72,y-25,x+34,y-4,'#765166',23);stroke(c,x-77,y-28,x-44,y-5,sleeve,18);stroke(c,x+72,y-25,x+34,y-4,sleeve,18);oval(c,x-40,y-3,13,10,skin,'#b9836a',2);oval(c,x+31,y-3,13,10,skin,'#b9836a',2);c.restore();
-  if(this.feedAt!==null){let p=clamp((time-this.feedAt)/4200,0,1);bottle(c,x+98,y-89,118,1.16,1-p);if(!E.quiet&&p<1)oval(c,x+44,y-93,6,4,'#fff1e8');if(p>=1)this.feedAt=null}
+  if(this.feedAt!==null){let p=clamp((time-this.feedAt)/4200,0,1),v=feedingBottlePose(babyBounds,108);bottle(c,v.x,v.y,v.height,v.angle,1-p);this.lastBottlePose=v;if(!E.quiet&&p<1)oval(c,v.mouth.x-3,v.mouth.y+5,3.5,2.6,'#fff1e8');if(p>=1)this.feedAt=null}else this.lastBottlePose=null
   babyHit(this.held,x-94,y-142,188,155)
  }
  if(this.drag?.kind==='baby'&&E.pointer?.moved){let b=this.babies[this.drag.i],p=this.drag.p;restBaby(c,b,p.x,p.y+65,145)}
- if(this.drag?.kind==='bottle'){let p=this.drag.p;bottle(c,p.x,p.y,114,-.18)}
+ if(this.drag?.kind==='bottle'){let p=this.drag.p,a=armPoint(),near=this.held>=0&&Math.hypot(p.x-a.x,p.y-a.y)<245;bottle(c,p.x,p.y,108,near?-2.03:0)}
 };
 B.boba27={nursery:N,version:'Boba 27',openNursery:()=>go('nursery')};
 })();
