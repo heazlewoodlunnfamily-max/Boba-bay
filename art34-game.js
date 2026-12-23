@@ -286,7 +286,7 @@ canvas37.addEventListener('lostpointercapture',e=>{if(suppressed37.has(e.pointer
 B.cafe37={setZoom,get zoom(){return zoom37},get view(){return workView37()},get pinching(){return !!pinch37},addTopping,decorationArea,version:'Cafe 37'};
 B.bakery41={mask:mask41,glaze,inside:inside41,version:'Bakery 41'};
 B.art34={items,animals,ready,bases,icings,applyLook,openAlbum,chooseBase,chooseReady,applyIcing,addTopping,renderPastry,petArt,installed:true,version:'Artwork 34'};
-E.preload([...Object.values(baseDefault),...icings.map(d=>d.key),...Object.values(petArt).flat()]).catch(()=>{});
+E.preload([...new Set([...Object.values(baseDefault),...bases.map(d=>d.key),...icings.map(d=>d.key),...Object.values(petArt).flat()])]).catch(()=>{});
 if(E.scene===cafe)cafe.refresh();else if(E.scene===house)house.refresh();else if(E.scene===cloud)cloud.refresh();
 })();
 

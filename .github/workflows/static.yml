@@ -640,7 +640,8 @@ jobs:
 
               // Cafe 37: cup scale, independent close-up, single placed decorations and real pinch.
               const CF37=B.cafe37;if(!CF37||!B.cup37||B.cup37.normalScale>.48||B.cup37.servedScale>.35)throw Error('Cup proportions were not reduced');
-              B.go('cafe');B.cafe.switchMode('snack');A34.chooseBase(A34.bases.find(a=>a.key==='bake34_6_03_03'));A34.applyIcing(A34.icings[1]);
+              B.go('cafe');B.cafe.switchMode('snack');await E.preload(['bake34_6_03_03',A34.icings[1].key]);
+              if(!E.ready('bake34_6_03_03')||!A34.chooseBase(A34.bases.find(a=>a.key==='bake34_6_03_03'))||!A34.applyIcing(A34.icings[1]))throw Error('Bakery artwork not ready for decorating');
               CF37.setZoom(1.65);B.cafe.refresh();E.hits=[];B.cafe.draw(E.ctx);
               if(!E.hits.some(a=>a.id==='cafe37-work'))throw Error('Close-up workbench not drawn');
               let ar37=CF37.decorationArea(B.cafe.snack),v37=CF37.view;
