@@ -27,6 +27,7 @@ jobs:
       - name: Prepare raster artwork tools
         run: |
           python3 -c 'from PIL import Image' || python3 -m pip install --quiet --break-system-packages Pillow==11.3.0
+          python3 -c 'import numpy, scipy' || python3 -m pip install --quiet --break-system-packages numpy==2.2.6 scipy==1.15.3
       - name: Bundle the complete game and verify the update
         run: |
           python3 - <<'PY'
@@ -86,6 +87,12 @@ jobs:
           assert sum(a['category']=='finished' for a in art34)==120
           assert sum(a['category']=='base' for a in art34)==50
           assert sum(a['category']=='icing' for a in art34)==10
+          from tools.prepare_pet52 import prepare as prepare_pets
+          prepare_pets(art34)
+          prepare_pets(art33['items'])
+          assert sum(bool(a.get('clean52')) for a in art34)==154
+          assert sum(bool(a.get('clean52')) for a in art33['items'])==2
+          print('Pixel-checked 154 pet illustrations and two small-pet sprites; native sizes retained in metadata.')
           for a in art33['items']+art34:
               assert a['url'].startswith('data:image/webp;base64,')
               payload=base64.b64decode(a['url'].split(',',1)[1], validate=True)
@@ -110,6 +117,7 @@ jobs:
           assert 'B.magic44=' in patch, 'Supplied potion art missing'
           assert 'B.magic50=' in patch, 'Named ingredient collections missing'
           assert 'B.magic51=' in patch, 'Whole-shop zoom missing'
+          assert 'B.pet52=' in patch, 'Clean pet artwork missing'
           assert 'B.quality45=' in patch, 'Unified quality layer missing'
           assert 'B.core46=' in patch, 'Shared character rig missing'
           assert 'B.portrait47=' in patch, 'Portrait layout missing'
@@ -165,7 +173,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 51')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 52')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -819,6 +827,24 @@ jobs:
               if(Z51.zoom!==1||Z51.trayZoom!==1||B.magic40.zoom!==1)throw Error('Full view did not restore shop');
               document.documentElement.dataset.magic51Test='passed';
 
+              // Pet 52: test actual alpha borders and the live art aliases.
+              const PET52=B.pet52;
+              if(!PET52||PET52.keys.length!==8)throw Error('Clean animal library missing');
+              await E.preload(PET52.keys);
+              for(let k of PET52.keys){
+                let info=ASSET_MANIFEST[k],im=E.load(k);
+                if(!info.clean52||!info.native52||!/^data:image\/webp;base64,/.test(BAY_EMBED[k])||!im.naturalWidth)throw Error('Unclean or vector pet: '+k);
+                let cv52=document.createElement('canvas');cv52.width=im.naturalWidth;cv52.height=im.naturalHeight;let c52=cv52.getContext('2d');c52.drawImage(im,0,0);let data52=c52.getImageData(0,0,cv52.width,cv52.height).data,n52=0;
+                for(let j=0;j<data52.length;j+=4){let p=j/4,x=p%cv52.width,y=Math.floor(p/cv52.width);if(data52[j+3]>128)n52++;if((x<3||y<3||x>=cv52.width-3||y>=cv52.height-3)&&data52[j+3]>4)throw Error('Pet sprite cut off at image boundary: '+k)}
+                if(n52<cv52.width*cv52.height*.18)throw Error('Pet body missing: '+k)
+              }
+              if(PET52.source('axo_pink')!=='pet34_2_04_01'||PET52.source('axo_blue')!=='pet34_2_04_03')throw Error('Incomplete axolotl crop still used');
+              B.home36.openCove();B.cloud.switch('Pet spa');B.spa43.selectPet('capy_baby');B.spa43.action('wash');E.hits=[];B.cloud.draw(E.ctx);
+              if(!ASSET_MANIFEST[B.spa43.currentArt].clean52||B.spa43.currentArt!=='pet34_3_03_07')throw Error('Spa bypassed clean baby artwork');
+              B.go('nursery');E.hits=[];B.nursery.draw(E.ctx);
+              if(!ASSET_MANIFEST.capy_baby.clean52||!ASSET_MANIFEST.pet_capy_baby_rest.clean52)throw Error('Nursery bypassed clean artwork');
+              document.documentElement.dataset.pet52Test='passed';
+
               const Q45=B.quality45;if(!Q45||!document.getElementById('bb-quality45-theme'))throw Error('Unified interface missing');
               await E.preload(['magic43_bottle_02','p32_shape_heart']);
               if(!E.ready('p32_shape_heart')||!Q45.raster('p32_shape_heart'))throw Error('Approved bottle thumbnail failed to decode');
@@ -993,7 +1019,7 @@ jobs:
           (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
 
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 51 - Whole potion shop pinch, pan and larger illustrated ingredients')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 52 - Clean animal silhouettes, complete raster pets and preserved potion zoom')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -1054,6 +1080,7 @@ jobs:
           assert 'data-magic44-test="passed"' in s, 'Supplied potion artwork checks did not complete'
           assert 'data-magic50-test="passed"' in s, 'Named ingredients and transparent add-ins checks did not complete'
           assert 'data-magic51-test="passed"' in s, 'Whole-shop zoom and ingredient tray checks did not complete'
+          assert 'data-pet52-test="passed"' in s, 'Animal alpha and live sprite checks did not complete'
           assert 'data-quality45-test="passed"' in s, 'Unified UI and direct-play checks did not complete'
           assert 'data-core46-test="passed"' in s, 'Character pose and object attachment checks did not complete'
           assert 'data-home48-test="passed"' in s, 'Interactive furniture checks did not complete'

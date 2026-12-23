@@ -6,8 +6,8 @@ if(window.__bbArt34)return;window.__bbArt34=true;
 const B=window.BobaBay,R=B.room24,source=window.__bbBundledArt34,app=$('app'),canvas=$('world');
 if(!source||source.items.length!==334||B.art33.count!==90)return;
 const items=source.items,byKey=new Map(items.map(d=>[d.key,d])),animals=items.filter(d=>d.category==='pet'),ready=items.filter(d=>d.category==='finished'),bases=items.filter(d=>d.category==='base'),icings=items.filter(d=>d.category==='icing');
-for(let d of items){ASSET_MANIFEST[d.key]={file:d.key+'.webp',size:d.size.slice()};BAY_EMBED[d.key]=d.url;E.images.delete(d.key)}
-function alias(k,id){let d=byKey.get(id);if(!d)return false;ASSET_MANIFEST[k]={file:d.key+'.webp',size:d.size.slice(),approved34:id};BAY_EMBED[k]=d.url;E.images.delete(k);return true}
+for(let d of items){ASSET_MANIFEST[d.key]={file:d.key+'.webp',size:d.size.slice(),...(d.clean52?{clean52:true,native52:d.native52,source52:d.source52}: {})};BAY_EMBED[d.key]=d.url;E.images.delete(d.key)}
+function alias(k,id){let d=byKey.get(id);if(!d)return false;ASSET_MANIFEST[k]={file:d.key+'.webp',size:d.size.slice(),approved34:id,clean52:!!d.clean52,native52:d.native52,source52:d.source52};BAY_EMBED[k]=d.url;E.images.delete(k);return true}
 const petArt={
  capy:['pet34_1_01_02','pet34_2_02_06','pet34_2_03_01','pet34_2_03_03'],
  capy_baby:['pet34_3_04_05','pet34_3_02_06','pet34_3_04_09','pet34_3_03_06'],
@@ -26,6 +26,15 @@ for(let k of Object.keys(petArt))applyLook(k,byKey.has(saveData.petArt34[k])?sav
 if(!defs.has('axo_blue'))addDef('axo_blue','Blue axolotl','Pets',210);
 alias('capy_family','pet34_1_03_01');alias('classic_capy',petArt.capy[0]);alias('classic_axo_pink',petArt.axo_pink[0]);alias('classic_axo_lilac',petArt.axo_lilac[0]);
 for(let [k,v] of [['capy','capy'],['axo','axo_pink'],['plum','axo_lilac']])for(let i=0;i<4;i++)alias('swim_'+k+'_'+i,petArt[v][2]);
+/* PET 52 — use cleaned raster illustrations for the small pets too. */
+for(let [pet,id] of [['cat','approved33_t_01_03'],['bunny','approved33_t_01_04']]){
+ const src=window.__bbBundledArt33?.items?.find(d=>d.key===id);if(!src?.clean52)continue;
+ let keys=[pet,'classic_'+pet,'pet_'+pet+'_rest'];for(let i=0;i<4;i++)keys.push('pet_'+pet+'_walk_'+i,'pet_'+pet+'_swim_'+i,'pet_'+pet+'_slide_'+i);
+ for(let key of keys){ASSET_MANIFEST[key]={file:id+'.webp',size:src.size.slice(),approved34:id,clean52:true,native52:src.native52,source52:id};BAY_EMBED[key]=src.url;E.images.delete(key)}
+}
+const corePets52=['capy','capy_baby','capy_cream','axo_pink','axo_lilac','axo_blue','cat','bunny'];
+B.pet52={keys:corePets52,source:key=>ASSET_MANIFEST[key]?.source52,native:key=>ASSET_MANIFEST[key]?.native52,version:'Pet artwork 52'};
+E.preload([...corePets52,...corePets52.map(k=>'pet_'+k+'_rest')]).catch(()=>{});
 // Activity illustrations with beds, baths, groups or other embedded props stay distinct from live pet skins.
 const composite=d=>/family|friends|pair|trio|adult and baby|cuddle|nap|sleep|blanket|bed|bath|pool|slide|tent|aquarium|float|surfboard|lily pad|umbrella|shell|cloud chair|lounger|swimming|swim|dive|snorkel/i.test(d.name);
 function group(d){if(d.sheet===3)return d.row===1?'Capybaras':d.row<=4?'Babies':'Axolotls';if(d.sheet===2&&d.row===6)return 'Together';return d.row>=4?'Axolotls':'Capybaras'}

@@ -1582,7 +1582,7 @@ function cotFront(c,x,y,col,cover){c.save();c.translate(x,y);if(cover)quilt(c,-1
 function mobile(c,x,y,i,t){stroke(c,x,y-120,x,y-36,'#b896b5',3);oval(c,x,y-36,64,12,null,'#d8b49d',6);for(let j=0;j<4;j++){let dx=E.quiet?0:Math.sin(t*.0015+j+i)*10,xx=x-48+j*32+dx,yy=y+17+j%2*18;stroke(c,x-48+j*32,y-35,xx,yy-10,'#c8a8ce',2);if(j===2)oval(c,xx,yy,13,15,'#f7d8ae','#d9b188',2);else sparkle(c,xx,yy,14,['#f5c1d5','#e4c6f7','#ffebc4','#b9e2ce'][j])}}
 function bottle(c,x,y,h,a=0,remaining=1){c.save();c.translate(x,y);c.rotate(a);let sc=h/158;c.scale(sc,sc);c.translate(-50,-79);rounded(c,20,50,60,103,19,'#fff9f0bb','#b79ba8',3);c.save();c.beginPath();c.roundRect(23,53,54,97,16);c.clip();let lev=91*clamp(remaining,0,1);c.fillStyle=grad(c,20,55,60,90,['#fffdf1','#e9d1b6']);if(Math.abs(a)>1.6){c.fillRect(22,53,56,lev)}else c.fillRect(22,147-lev,56,lev);c.restore();shape(c,'M35 33V22Q42 17 42 8Q50-2 58 8Q58 17 65 22V33Z','#e8bb93','#b18b79',3);rounded(c,16,32,68,20,8,'#e5c7ed','#b08ac1',3);stroke(c,30,64,30,135,'#fffdf5',5);for(let j=0;j<3;j++)stroke(c,62,69+j*15,71,69+j*15,'#bf9fb4',2);c.restore()}
 /* NURSERY 38 — anchor the bottle teat to the baby's mouth, with the milk end raised. */
-function restBaby(c,b,x,y,h,flip=false,keyOverride=null){let key=keyOverride|| (b.sleep?'pet_capy_baby_rest':'capy_baby');if(!E.ready(key))key='classic_capy';return E.sprite(key,x,y,h,{flip});}
+function restBaby(c,b,x,y,h,flip=false,keyOverride=null){let key=keyOverride|| (b.sleep?'pet_capy_baby_rest':'capy_baby');if(!E.ready(key)&&E.ready('capy_baby'))key='capy_baby';return E.sprite(key,x,y,h,{flip});}
 const feedSprite='pet34_3_04_05';
 function feedingBottlePose(bounds,height=108,flip=false){
  const angle=flip?2.03:-2.03,tipDistance=height*76/158;
