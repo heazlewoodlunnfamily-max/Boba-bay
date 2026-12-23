@@ -92,6 +92,7 @@ jobs:
           assert 'B.cafe37=' in patch, 'Close-up cafe workbench missing'
           assert 'B.lola35=' in patch, 'Natural Lola stance missing'
           assert 'B.home36=' in patch, 'Cloud Cove navigation missing'
+          assert 'B.landscape39=' in patch, 'Landscape layout missing'
           patch = 'window.__bbBundledArt33='+json.dumps(art33,separators=(',',':'))+';window.__bbBundledArt34='+json.dumps({'version':34,'items':art34},separators=(',',':'))+';\n'+patch
           print('Bundled 424 approved furniture, animal and bakery sprites.')
           patch_hash = hashlib.sha256(patch.encode()).hexdigest()[:12]
@@ -141,7 +142,7 @@ jobs:
               openPotions();
             }
           })();
-          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 38')
+          """.replace('BUILD_HASH', patch_hash).replace('RELEASE_LABEL', 'Lola’s Boba Bay 39')
           html = base.replace('</body></html>', '<script>\n'+patch+'\n</script><script>\n'+boot+'\n</script></body></html>')
           html = html.replace('<title>Boba Bay · Studio · Capybara & Garden Edition</title>', '<title>Lola’s Boba Bay</title>')
           for name in ('index.html', 'magic-workshop-19.html', 'decor-studio-21.html'):
@@ -653,8 +654,58 @@ jobs:
           </script>
           """
           (root/'_decor_test.html').write_text(html.replace('</body></html>', test+'</body></html>'),encoding='utf-8')
+
+          layout_test = """
+          <script>
+          (async function(){
+            try{
+              const B=window.BobaBay,E=B.runtime,L=B.landscape39;
+              if(!L)throw Error('Landscape module missing');
+              const portrait=innerHeight>innerWidth;
+              if(portrait){
+                if(L.active())throw Error('Landscape style applied in portrait');
+                B.go('cafe');if(L.active())throw Error('Portrait layout changed');
+                document.documentElement.dataset.layout39Test='passed';return
+              }
+              if(!L.active())throw Error('Tablet landscape mode did not initialise');
+              const results=[];
+              function check(scene){
+                let f=L.fit(),r=document.getElementById('stage').getBoundingClientRect(),a=document.getElementById('app').getBoundingClientRect(),canvas=E.canvas.getBoundingClientRect();
+                if(!f||!L.active())throw Error(scene+' layout inactive');
+                if(r.width<600||r.height<280)throw Error(scene+' stage too small '+r.width+'x'+r.height);
+                if(Math.abs(canvas.width/canvas.height-E.W/E.H)>.012)throw Error(scene+' distorted art');
+                if(r.top<0||r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1||a.bottom>innerHeight+1)throw Error(scene+' outside viewport');
+                if(Math.abs(E.offsetX)>4||Math.abs(E.offsetY)>4)throw Error(scene+' canvas has unused bars');
+                for(let id of ['dock','tray','bb-sub','bb-premium-carousel']){
+                  let el=document.getElementById(id);if(!el||!el.getClientRects().length||!el.getBoundingClientRect().height)continue;
+                  let q=el.getBoundingClientRect();if(q.top<0||q.bottom>innerHeight+1)throw Error(scene+' '+id+' clipped');
+                }
+                const p=E.coords({clientX:canvas.left+canvas.width*.5,clientY:canvas.top+canvas.height*.5});
+                if(Math.abs(p.x-E.W*.5)>3||Math.abs(p.y-E.H*.5)>3)throw Error(scene+' touch position drift');
+                results.push(scene+':'+Math.round(r.width)+'x'+Math.round(r.height));
+              }
+              await new Promise(r=>setTimeout(r,100));
+              B.go('map');check('Map');
+              if(!document.querySelector('.bb-map-nursery'))throw Error('Map lost nursery');
+              B.go('cafe');B.cafe.switchMode('drink');check('Café');
+              B.cafe.switchMode('snack');check('Bakery');
+              B.go('nursery');check('Nursery');
+              B.home36.openCove();check('Cloud Cove');B.cloud.switch('Potions');check('Potions');
+              B.decorStudio.open('bedroom');B.world30.setPlay(false);check('Decorating');
+              const editWidth=document.getElementById('stage').getBoundingClientRect().width;
+              B.world30.setPlay(true);check('Free play');
+              if(document.getElementById('stage').getBoundingClientRect().width+2<editWidth)throw Error('Free play shrank the scene');
+              B.wardrobe28.open();check('Dressing room');
+              document.documentElement.dataset.layout39Sizes=results.join('; ');
+              document.documentElement.dataset.layout39Test='passed';
+            }catch(e){document.documentElement.dataset.layout39Test='failed';document.documentElement.dataset.layout39Error=String(e);}
+          })();
+          </script>
+          """
+          (root/'_landscape_test.html').write_text(html.replace('</body></html>',layout_test+'</body></html>'),encoding='utf-8')
+
           (root/'.nojekyll').write_text('')
-          (root/'release.txt').write_text(('Lola’s Boba Bay 38 - Correct nursery bottle feeding')+'\n'+patch_hash+'\n')
+          (root/'release.txt').write_text(('Lola’s Boba Bay 39 - iPad landscape layout and nursery bottle feeding')+'\n'+patch_hash+'\n')
           (root/'decor-pack-status.json').write_text(json.dumps({'installed':bool(pack),'count':76 if pack else 0,'hash':patch_hash}))
           print('Bundled Magic Workshop:', patch_hash, len(html), 'characters; both entry points written')
           PY
@@ -729,6 +780,21 @@ jobs:
           print('Real browser: decor assets decoded; theme placement, no-overwrite, furniture swap and undo passed.')
           PY
           rm _site/_decor_test.html
+          # Check layout at representative iPad landscape sizes, plus portrait regression.
+          for dimensions in 1024,768 1180,820 1366,1024 768,1024; do
+            tag="$(echo "$dimensions" | tr ',' x)"
+            timeout 90 "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size="$dimensions" --user-data-dir="/tmp/boba-layout-$tag" --virtual-time-budget=9000 --dump-dom http://localhost:8765/_landscape_test.html >"/tmp/boba-layout-$tag.html" 2>"/tmp/boba-layout-$tag.log"
+            python3 - "$tag" <<'PY'
+          from pathlib import Path
+          import re,sys,html
+          tag=sys.argv[1]
+          s=Path('/tmp/boba-layout-'+tag+'.html').read_text()
+          assert 'data-layout39-test="passed"' in s, tag+' layout failed: '+str(re.findall(r'data-layout39-error="([^"]*)"',s))
+          print('Tablet '+tag+': '+html.unescape(' '.join(re.findall(r'data-layout39-sizes="([^"]*)"',s)))+' — passed')
+          PY
+          done
+          rm _site/_landscape_test.html
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '_site'

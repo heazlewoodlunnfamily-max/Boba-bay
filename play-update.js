@@ -2690,3 +2690,77 @@ E.go=function(id){const result=go0(id);sync();return result};
 B.home36={openCove:cove,version:'Home 36'};
 if(E.scene===map)map.enter();else if(E.scene===cloud)cloud.refresh();sync();
 })();
+
+
+
+/* LANDSCAPE 39 — a tablet-first layout that fits the entire illustrated scene,
+   preserves exact touch coordinates, and uses the available height for play. */
+(function(){
+'use strict';
+if(window.__bbLandscape39)return;window.__bbLandscape39=true;
+const B=window.BobaBay,app=$('app'),stage=$('stage'),canvas=$('world'),mq=matchMedia('(orientation: landscape) and (min-width: 800px) and (min-height: 460px)');
+const style=document.createElement('style');style.textContent=
+'@media (orientation:landscape) and (min-width:800px) and (min-height:460px){'+
+'body:has(#app.bb-landscape39){overflow:hidden;background:#f9edf2}'+
+'#app.bb-landscape39{width:100%!important;max-width:none!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden;gap:4px!important;padding:max(4px,env(safe-area-inset-top,0px)) max(7px,env(safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px)) max(7px,env(safe-area-inset-left,0px))!important;background:radial-gradient(ellipse at 50% 0,#fff6eb,#f6e8ed 56%,#e9ddec);align-items:stretch}'+
+'#app.bb-landscape39 .top{height:48px!important;min-height:48px!important;flex:0 0 48px!important;gap:5px!important;padding:1px 4px!important;background:transparent!important;border-radius:17px!important;box-shadow:none!important;max-width:none!important;width:100%!important;margin:0!important;min-width:0}'+
+'#app.bb-landscape39 .topbtn{height:44px!important;min-height:44px!important;min-width:44px!important;width:44px!important;flex:0 0 44px!important;padding:0!important;border-radius:15px!important;border:1px solid #e0bfd8!important;background:#fff8f0!important;box-shadow:0 1px 3px #8f607a14!important;font-size:20px!important;color:#95627f}'+
+'#app.bb-landscape39 .topbtn span{display:none!important}'+
+'#app.bb-landscape39.bb-premium-house #home .bb-logo-icon{height:33px;width:28px}#app.bb-landscape39.bb-premium-house #home .bb-logo-word{display:none}'+
+'#app.bb-landscape39 #location{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:20px;line-height:1.2;color:#875875}'+
+'#app.bb-landscape39 #boba-build-version{display:none!important}'+
+'#app.bb-landscape39 #dock,#app.bb-landscape39 #bb-sub{height:auto;min-height:0!important;gap:5px!important;padding:1px 3px 2px!important;justify-content:flex-start!important;align-items:center;scrollbar-width:none;overflow-x:auto;overflow-y:hidden;flex:0 0 auto;min-width:0}'+
+'#app.bb-landscape39 .top #dock{flex:1 1 0!important;min-width:0!important;max-height:48px!important;height:auto!important}'+
+'#app.bb-landscape39 #dock .pill,#app.bb-landscape39 #dock .tool,#app.bb-landscape39 #dock .bb-art33-entry,#app.bb-landscape39 #bb-sub .pill,#app.bb-landscape39 #bb-sub .bb-art33-entry{height:42px!important;min-height:42px!important;padding:5px 11px!important;font-size:13px!important;border:1px solid #e4c6d8!important;border-radius:17px!important;background:#fff8f2;box-shadow:0 1px 3px #94678310!important;flex-shrink:0;line-height:1.06}'+
+'#app.bb-landscape39 #dock .pill[aria-pressed=true],#app.bb-landscape39 #bb-sub .pill[aria-pressed=true]{background:#ead1ea!important;color:#81536f!important;border-color:#c8a3cd!important}'+
+'#app.bb-landscape39 #dock .ico,#app.bb-landscape39 #bb-sub .ico{font-size:19px!important}#app.bb-landscape39 #dock img,#app.bb-landscape39 #bb-sub img{height:25px!important;width:25px!important;object-fit:contain}'+
+'#app.bb-landscape39 #bb-sub .pill,#app.bb-landscape39 #bb-sub .bb-art33-entry{height:38px!important;min-height:38px!important;font-size:12px!important;padding:4px 11px!important}'+
+'#app.bb-landscape39 #dock:empty,#app.bb-landscape39 #bb-sub:empty,#app.bb-landscape39 #tray:empty{display:none!important}'+
+'#app.bb-landscape39 #stage,#app.bb-landscape39 #stage[data-scene="map"]{flex:0 0 auto!important;width:var(--bb39-w,100%)!important;height:var(--bb39-h,calc(100dvh - 183px))!important;min-height:0!important;min-width:0!important;max-height:none!important;max-width:100%!important;aspect-ratio:auto!important;margin:auto!important;isolation:isolate;border:1px solid #e2c6db!important;border-radius:16px!important;background:#e9d8e6!important;box-shadow:0 2px 7px #88647b15!important;overflow:hidden}'+
+'#app.bb-landscape39 #world{display:block;width:100%!important;height:100%!important;touch-action:none!important;object-fit:contain}'+
+'#app.bb-landscape39 #tray{height:79px!important;min-height:79px!important;max-height:79px!important;flex:0 0 auto;gap:6px!important;padding:3px 5px 4px!important;background:#fff9f1b8!important;border:1px solid #e5cbdb!important;border-radius:17px!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0}'+
+'#app.bb-landscape39 #bb-premium-carousel{height:82px!important;min-height:82px!important;max-height:82px!important;flex:0 0 82px!important;padding:2px 5px!important;background:#fff8f1b8!important;border:1px solid #e5cbdb!important;border-radius:18px!important;box-shadow:none!important;gap:5px}'+
+'#app.bb-landscape39 #bb-premium-carousel #tray{height:74px!important;min-height:74px!important;max-height:74px!important;border:none!important;padding:1px 3px!important;background:transparent!important;flex:1 1 0!important}'+
+'#app.bb-landscape39 #tray .tile{width:91px!important;min-width:91px!important;max-width:91px!important;height:70px!important;min-height:70px!important;max-height:70px!important;padding:2px 4px!important;border:1px solid #e2c6d9!important;border-radius:14px!important;background:#fff9f2!important;box-shadow:0 1px 3px #92678612!important;gap:2px}'+
+'#app.bb-landscape39 #tray .tile img{width:81px!important;height:48px!important;max-height:48px!important;object-fit:contain;filter:none!important}'+
+'#app.bb-landscape39 #tray .tile span{font-size:11px!important;line-height:1.05!important;max-height:20px!important;white-space:normal!important;color:#885f76!important}'+
+'#app.bb-landscape39 #tray .pill,#app.bb-landscape39 #tray .tool{min-height:43px!important;max-height:62px!important;padding:6px 10px!important;font-size:13px!important;border-radius:15px!important}'+
+'#app.bb-landscape39 #bb-world30-quick{flex:1 1 auto;min-width:0;justify-content:flex-end;gap:4px;overflow-x:auto;scrollbar-width:none}'+
+'#app.bb-landscape39 #bb-world30-quick .bb-world30-control{height:44px!important;min-height:44px!important;min-width:58px!important;padding:3px 7px!important;border-radius:14px!important;font-size:11px!important}'+
+'#app.bb-landscape39 #bb-world30-quick .ico{font-size:19px!important}'+
+'#app.bb-landscape39.bb-world30-play #bb-premium-carousel,#app.bb-landscape39.bb-world30-play #dock,#app.bb-landscape39.bb-world30-play #bb-sub,#app.bb-landscape39.bb-hide-tray #tray,#app.bb-landscape39.bb-hide-tray #bb-sub,#app.bb-landscape39.bb-hide-tray #bb-premium-carousel{display:none!important}'+
+'#app.bb-landscape39.bb-home36 .top #home,#app.bb-landscape39.bb-home36 .bb-recovery-places,#app.bb-landscape39.bb-home36 .bb-art33-header{display:none!important}'+
+'#app.bb-landscape39.bb-home36 .top #location{visibility:hidden}'+
+'#app.bb-landscape39.bb-home36 #dock,#app.bb-landscape39.bb-home36 #tray,#app.bb-landscape39.bb-home36 #bb-sub{display:none!important}'+
+'}'+
+'@media (orientation:landscape) and (min-width:1200px) and (min-height:850px){'+
+'#app.bb-landscape39 #tray .tile{width:104px!important;min-width:104px!important;max-width:104px!important}'+
+'#app.bb-landscape39 #tray .tile img{width:94px!important}'+
+'}';
+document.head.append(style);
+let frame=0,last='',observed=new Set();
+const visible=el=>{let st=getComputedStyle(el);return st.display!=='none'&&st.position!=='fixed'&&st.position!=='absolute'&&el.getBoundingClientRect().height>0};
+function fit(){
+ if(frame){cancelAnimationFrame(frame);frame=0}
+ const enabled=mq.matches;app.classList.toggle('bb-landscape39',enabled);
+ if(!enabled){if(last){last='';stage.style.removeProperty('--bb39-w');stage.style.removeProperty('--bb39-h');E.resize()}return null}
+ let cs=getComputedStyle(app),padX=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight),padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+ let rows=[...app.children].filter(el=>el!==stage&&visible(el)),height=app.clientHeight-padY-rows.reduce((n,el)=>{let st=getComputedStyle(el);return n+el.getBoundingClientRect().height+(parseFloat(st.marginTop)||0)+(parseFloat(st.marginBottom)||0)},0)-(parseFloat(cs.rowGap)||0)*rows.length;
+ let width=app.clientWidth-padX;
+ let sc=getComputedStyle(stage),bx=(parseFloat(sc.borderLeftWidth)||0)+(parseFloat(sc.borderRightWidth)||0),by=(parseFloat(sc.borderTopWidth)||0)+(parseFloat(sc.borderBottomWidth)||0),ratio=E.W/E.H;
+ let ch=Math.max(50,Math.floor(Math.min(height-by,(width-bx)/ratio))),cw=Math.floor(ch*ratio),w=cw+bx,h=ch+by,key=[w,h,E.W,E.H].join('|');
+ if(last!==key){last=key;stage.style.setProperty('--bb39-w',w+'px');stage.style.setProperty('--bb39-h',h+'px');E.resize()}
+ if(ro)for(let el of rows){if(!observed.has(el)){observed.add(el);ro.observe(el)}}
+ return{width:w,height:h,availableWidth:width,availableHeight:height,scene:E.scene?.id,ratio,rows:rows.map(el=>el.id||el.className)}
+}
+function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;fit()})}
+const ro=typeof ResizeObserver==='function'?new ResizeObserver(queue):null;
+if(ro){ro.observe(app);observed.add(app)}
+const observer=new MutationObserver(queue);observer.observe(app,{childList:true,attributes:true,attributeFilter:['hidden','class','data-scene'],subtree:true});
+window.addEventListener('resize',queue);window.addEventListener('orientationchange',queue);mq.addEventListener?.('change',queue);
+window.visualViewport?.addEventListener('resize',queue);
+const prevGo=E.go.bind(E);
+E.go=function(id){let v=prevGo(id);fit();queue();return v};
+B.landscape39={fit,active:()=>mq.matches&&app.classList.contains('bb-landscape39'),version:'Landscape 39'};
+fit();
+})();
